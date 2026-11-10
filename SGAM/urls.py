@@ -14,24 +14,73 @@ urlpatterns = [
     # Página de inicio después de iniciar sesión
     path('inicio/', views.inicio, name='inicio'),
 
-    # Página de arriendos
+    # Gestión de arriendos
     path(
-        'crear-arriendo/',
-        views.crear_arriendo,
-        name='crear_arriendo'
+        'arriendos/',
+        views.arriendos,
+        name='arriendos'
+    ),
+    # Creación de arriendos
+    path(
+        'arriendos/registrar/',
+        views.registrar_arriendo,
+        name='registrar_arriendo'
+    ),
+    # Edición de arriendos
+    path(
+        'arriendos/<int:arriendo_id>/editar/',
+        views.editar_arriendo,
+        name='editar_arriendo'
+    ),
+    # Eliminación de arriendos
+    path(
+        'arriendos/<int:arriendo_id>/eliminar/',
+        views.eliminar_arriendo,
+        name='eliminar_arriendo'
+    ),
+    path(
+    'arriendos/calendario/',
+    views.calendario_arriendos,
+    name='calendario_arriendos'
     ),
 
-    # Página para crear máquinas
     path(
-    'crear-maquina/',
-    views.crear_maquina,
-    name='crear_maquina'
+        'arriendos/eventos/',
+        views.eventos_arriendos,
+        name='eventos_arriendos'
+    ),
+    # Inventario de maquinaria
+    path(
+        'maquinarias/',
+        views.maquinarias,
+        name='maquinarias'
+    ),
+
+# Editar maquinaria
+    path(
+        'maquinarias/<int:maquina_id>/editar/',
+        views.editar_maquina,
+        name='editar_maquina'
+    ),
+
+    # Eliminar maquinaria
+    path(
+        'maquinarias/<int:maquina_id>/eliminar/',
+        views.eliminar_maquina,
+        name='eliminar_maquina'
     ),
 
     path(
-    'datos-arriendo/',
-    views.datos_arriendo,
-    name='datos_arriendo'
+        'maquinarias/<int:maquina_id>/estado/',
+        views.cambiar_estado_maquina,
+        name='cambiar_estado_maquina'
+    ),
+
+
+    path(
+        'datos-arriendo/',
+        views.datos_arriendo,
+        name='datos_arriendo'
     ),
 
     # Cerrar sesión

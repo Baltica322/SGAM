@@ -19,6 +19,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const totalDisplay = document.getElementById('total-display');
 
     let tarifaActual = 0;
+    let ultimaSolicitud = 0;
 
     // Formato de moneda chilena
     const formatoPesos = valor =>
@@ -27,7 +28,6 @@ document.addEventListener('DOMContentLoaded', function () {
             currency: 'CLP',
             maximumFractionDigits: 0
         }).format(valor);
-
 
     // Crear fichas informativas de forma segura
     function crearDetalle(contenedor, campos) {
@@ -57,7 +57,6 @@ document.addEventListener('DOMContentLoaded', function () {
         contenedor.appendChild(grid);
     }
 
-
     // Mostrar mensaje cuando no hay selección
     function mostrarMensaje(contenedor, mensaje) {
 
@@ -68,9 +67,26 @@ document.addEventListener('DOMContentLoaded', function () {
         contenedor.replaceChildren(parrafo);
     }
 
+    // Calcular el total del arriendo
+    function actualizarTotal() {
 
-    // Obtener información de cliente y maquinaria
+        const hectareas = Number(hectareasInput.value) || 0;
+
+        const total = tarifaActual * hectareas;
+
+        tarifaDisplay.textContent = formatoPesos(tarifaActual);
+
+        hectareasDisplay.textContent =
+            hectareas.toLocaleString('es-CL');
+
+        totalDisplay.textContent = formatoPesos(total);
+    }
+
+    // Obtener información del cliente y maquinaria
     async function actualizarDatos() {
+
+        // Identificar cada solicitud para evitar respuestas antiguas.
+        const solicitudActual = ++ultimaSolicitud;
 
         const parametros = new URLSearchParams();
 
@@ -81,6 +97,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (maquinariaSelect.value) {
             parametros.append('maquinaria', maquinariaSelect.value);
         }
+
+        // Reiniciar tarifa mientras se consulta la maquinaria.
+        tarifaActual = 0;
+        actualizarTotal();
 
         try {
 
@@ -94,8 +114,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const datos = await respuesta.json();
 
+            // Ignorar respuestas de solicitudes anteriores.
+            if (solicitudActual !== ultimaSolicitud) return;
 
-            // Información del cliente
+            // INFORMACIÓN DEL CLIENTE
             if (datos.cliente) {
 
                 const c = datos.cliente;
@@ -115,8 +137,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 );
             }
 
-
-            // Información de maquinaria
+            // INFORMACIÓN DE MAQUINARIA
             if (datos.maquinaria) {
 
                 const m = datos.maquinaria;
@@ -127,7 +148,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     ['Nombre del equipo', m.nombre],
                     ['Patente', m.patente],
                     ['Tipo de maquinaria', m.tipo],
-                    ['Estado', m.estado]
+                    ['Estado operativo', m.estado],
+                    ['Habilitación',
+                        m.habilitada === false
+                            ? 'Deshabilitada'
+                            : 'Habilitada'
+                    ]
                 ]);
 
             } else {
@@ -143,6 +169,9 @@ document.addEventListener('DOMContentLoaded', function () {
             actualizarTotal();
 
         } catch (error) {
+
+            // No mostrar errores de solicitudes que ya fueron reemplazadas.
+            if (solicitudActual !== ultimaSolicitud) return;
 
             console.error('Error al cargar información:', error);
 
@@ -161,23 +190,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
-
-    // Calcular el total del arriendo
-    function actualizarTotal() {
-
-        const hectareas = Number(hectareasInput.value) || 0;
-
-        const total = tarifaActual * hectareas;
-
-        tarifaDisplay.textContent = formatoPesos(tarifaActual);
-
-        hectareasDisplay.textContent =
-            hectareas.toLocaleString('es-CL');
-
-        totalDisplay.textContent = formatoPesos(total);
-    }
-
-
     // Eventos de selección y escritura
     clienteSelect.addEventListener('change', actualizarDatos);
 
@@ -185,8 +197,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     hectareasInput.addEventListener('input', actualizarTotal);
 
-
-    // Cargar información inicial
+    // Cargar información automáticamente al abrir el formulario.
     actualizarDatos();
 
 });

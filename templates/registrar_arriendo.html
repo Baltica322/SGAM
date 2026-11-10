@@ -1,0 +1,232 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Nuevo arriendo | Fundo San Carlos</title>
+
+    <link rel="stylesheet" href="{% static 'inicio.css' %}">
+    <link rel="stylesheet" href="{% static 'arriendos.css' %}">
+  </head>
+
+  <body>
+    <div class="app-layout">
+      <!-- SIDEBAR -->
+      {% include 'sidebar.html' %}
+
+      <!-- CONTENIDO PRINCIPAL -->
+      <main class="main-content">
+        <!-- HEADER -->
+        <header class="top-header">
+          <div class="breadcrumb">
+            Gestión de arriendos /
+            <strong>Nuevo arriendo</strong>
+          </div>
+
+          <div class="user-profile">
+            <div class="user-info">
+              <span class="user-name"> {{ request.user.username }} </span>
+
+              <span class="user-role"> Usuario del sistema </span>
+            </div>
+
+            <div class="avatar-circle">
+              {{ request.user.username|first|upper }}
+            </div>
+
+            <form method="POST" action="{% url 'logout' %}">
+              {% csrf_token %}
+
+              <button type="submit" class="logout-btn">Cerrar sesión</button>
+            </form>
+          </div>
+        </header>
+
+        <!-- WORKSPACE -->
+        <div class="workspace">
+          <div class="arriendo-workspace">
+            <!-- ENCABEZADO -->
+            <div class="page-heading">
+              <div class="heading-content">
+                <div class="page-eyebrow">GESTIÓN DE SERVICIOS</div>
+
+                <h1>Crear nuevo arriendo</h1>
+
+                <p>
+                  Registra un servicio de maquinaria y revisa su información
+                  antes de confirmar.
+                </p>
+              </div>
+
+              <a href="{% url 'arriendos' %}" class="back-link">
+                ← Volver al panel
+              </a>
+            </div>
+
+            <!-- MENSAJES -->
+            {% if messages %} {% for message in messages %}
+            <div class="alert-message">{{ message }}</div>
+            {% endfor %} {% endif %}
+
+            <!-- FORMULARIO -->
+            <form
+              method="POST"
+              id="arriendo-form"
+              data-url="{% url 'datos_arriendo' %}"
+            >
+              {% csrf_token %} {% if form.non_field_errors %}
+              <div class="form-errors">{{ form.non_field_errors }}</div>
+              {% endif %}
+
+              <!-- CLIENTE -->
+              <section class="form-section">
+                <div class="section-heading">
+                  <div class="section-number">01</div>
+
+                  <div>
+                    <h2>Información del cliente</h2>
+                    <p>Selecciona el cliente que solicita el servicio.</p>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="{{ form.id_clientepredio.id_for_label }}">
+                    {{ form.id_clientepredio.label }}
+                  </label>
+
+                  {{ form.id_clientepredio }} {{ form.id_clientepredio.errors }}
+                </div>
+
+                <div class="detail-card" id="cliente-info">
+                  <p class="empty-info">
+                    Selecciona un cliente para visualizar sus datos.
+                  </p>
+                </div>
+              </section>
+
+              <!-- MAQUINARIA -->
+              <section class="form-section">
+                <div class="section-heading">
+                  <div class="section-number">02</div>
+
+                  <div>
+                    <h2>Información de maquinaria</h2>
+                    <p>Selecciona el equipo que realizará el trabajo.</p>
+                  </div>
+                </div>
+
+                <div class="form-field">
+                  <label for="{{ form.id_maquinaria.id_for_label }}">
+                    {{ form.id_maquinaria.label }}
+                  </label>
+
+                  {{ form.id_maquinaria }} {{ form.id_maquinaria.errors }}
+                </div>
+
+                <div class="detail-card" id="maquinaria-info">
+                  <p class="empty-info">
+                    Selecciona una maquinaria para visualizar sus
+                    características.
+                  </p>
+                </div>
+              </section>
+
+              <!-- SERVICIO -->
+              <section class="form-section">
+                <div class="section-heading">
+                  <div class="section-number">03</div>
+
+                  <div>
+                    <h2>Información del servicio</h2>
+                    <p>
+                      Define las fechas y la superficie correspondiente al
+                      trabajo.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label for="{{ form.fecha_inicio.id_for_label }}">
+                      {{ form.fecha_inicio.label }}
+                    </label>
+
+                    {{ form.fecha_inicio }} {{ form.fecha_inicio.errors }}
+                  </div>
+
+                  <div class="form-field">
+                    <label for="{{ form.fecha_termino.id_for_label }}">
+                      {{ form.fecha_termino.label }}
+                    </label>
+
+                    {{ form.fecha_termino }} {{ form.fecha_termino.errors }}
+
+                    <small>
+                      Opcional. Puedes completarla al finalizar el servicio.
+                    </small>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="{{ form.h_trabajadas.id_for_label }}">
+                      {{ form.h_trabajadas.label }}
+                    </label>
+
+                    {{ form.h_trabajadas }} {{ form.h_trabajadas.errors }}
+                  </div>
+                </div>
+              </section>
+
+              <!-- RESUMEN -->
+              <section class="form-section billing-info">
+                <div class="section-heading">
+                  <div class="section-number">04</div>
+
+                  <div>
+                    <h2>Resumen del arriendo</h2>
+                    <p>
+                      Revisa el monto estimado antes de registrar el servicio.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="billing-row">
+                  <span>Tarifa por hectárea</span>
+                  <strong id="tarifa-display">$0</strong>
+                </div>
+
+                <div class="billing-row">
+                  <span>Hectáreas</span>
+                  <strong id="hectareas-display">0</strong>
+                </div>
+
+                <div class="billing-total">
+                  <span>Total estimado</span>
+                  <strong id="total-display">$0</strong>
+                </div>
+
+                <p class="billing-note">
+                  El pago quedará pendiente y tendrá un plazo de 30 días desde
+                  la fecha de inicio del servicio.
+                </p>
+              </section>
+
+              <!-- ACCIONES -->
+              <div class="form-actions">
+                <a href="{% url 'arriendos' %}" class="btn-cancelar"> Cancelar </a>
+
+                <button type="submit" class="btn-registrar">
+                  Registrar arriendo
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="{% static 'arriendos.js' %}"></script>
+  </body>
+</html>

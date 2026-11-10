@@ -1,5 +1,6 @@
 from django import forms
 from .models import Servicio, ClientePredio, Maquinaria, EstadoMaquina, TipoMaquinaria
+from django.db.models import Q
 
 
 class CrearArriendoForm(forms.ModelForm):
@@ -62,12 +63,27 @@ class CrearArriendoForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
+        # Máquinas habilitadas y operativas.
+        maquinas_permitidas = Q(
+            maquina_activa=True,
+            id_estadomaquina__nombre_estado__iexact='Operativa'
+        )
+
+        # En edición, conservar la máquina ya asignada.
+        if self.instance.pk and self.instance.id_maquinaria_id:
+            maquinas_permitidas |= Q(
+                pk=self.instance.id_maquinaria_id
+            )
+
         self.fields['id_maquinaria'].queryset = (
-            Maquinaria.objects.filter(maquina_activa=True)
+            Maquinaria.objects.filter(maquinas_permitidas)
+            .distinct()
+            .order_by('nombre_equipo')
         )
 
         self.fields['id_clientepredio'].queryset = (
             ClientePredio.objects.all()
+            .order_by('nombre', 'apellido')
         )
 
         self.fields['fecha_inicio'].input_formats = [
@@ -86,20 +102,81 @@ class CrearArriendoForm(forms.ModelForm):
         inicio = cleaned_data.get('fecha_inicio')
         termino = cleaned_data.get('fecha_termino')
         hectareas = cleaned_data.get('h_trabajadas')
+        maquinaria = cleaned_data.get('id_maquinaria')
 
+        # 1. Validar orden de las fechas.
         if inicio and termino and termino <= inicio:
             self.add_error(
                 'fecha_termino',
                 'La fecha de término debe ser posterior a la fecha de inicio.'
             )
 
+        # 2. Validar superficie.
         if hectareas is not None and hectareas <= 0:
             self.add_error(
                 'h_trabajadas',
                 'La cantidad de hectáreas debe ser mayor que cero.'
             )
 
+        # 3. Validar habilitación de la maquinaria.
+        if maquinaria:
+            es_maquina_original = (
+                self.instance.pk
+                and self.instance.id_maquinaria_id == maquinaria.pk
+            )
+
+            if not es_maquina_original:
+                if not maquinaria.maquina_activa:
+                    self.add_error(
+                        'id_maquinaria',
+                        'La maquinaria está deshabilitada.'
+                    )
+
+                elif maquinaria.id_estadomaquina.nombre_estado.lower() != 'operativa':
+                    self.add_error(
+                        'id_maquinaria',
+                        'La maquinaria no se encuentra operativa.'
+                    )
+
+        # 4. Validar superposición de arriendos.
+        if inicio and maquinaria and not self.errors:
+
+            arriendos_existentes = Servicio.objects.filter(
+                id_maquinaria=maquinaria
+            ).exclude(
+                id_estadoServicio__nombre_estado__iexact='Cancelado'
+            )
+
+            # Excluir el propio arriendo al editar.
+            if self.instance.pk:
+                arriendos_existentes = arriendos_existentes.exclude(
+                    pk=self.instance.pk
+                )
+
+            # Dos períodos se superponen cuando:
+            # inicio_existente < termino_nuevo
+            # y termino_existente > inicio_nuevo.
+            # Un término vacío se considera indefinido.
+
+            if termino:
+                arriendos_existentes = arriendos_existentes.filter(
+                    fecha_inicio__lt=termino
+                )
+
+            arriendos_existentes = arriendos_existentes.filter(
+                Q(fecha_termino__gt=inicio)
+                | Q(fecha_termino__isnull=True)
+            )
+
+            if arriendos_existentes.exists():
+                self.add_error(
+                    'id_maquinaria',
+                    'Esta maquinaria ya tiene un arriendo '
+                    'registrado que coincide con las fechas seleccionadas.'
+                )
+
         return cleaned_data
+
 
 
 class CrearMaquinariaForm(forms.ModelForm):

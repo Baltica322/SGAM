@@ -1,0 +1,1009 @@
+
+/* ==========================================
+   SGAM - GESTIÓN DE MAQUINARIAS
+   Diseño minimalista profesional
+========================================== */
+
+/* CONFIGURACIÓN GENERAL */
+
+.maquinaria-workspace {
+    width: 100%;
+    max-width: 1250px;
+    margin: 0 auto;
+    padding-bottom: 45px;
+    color: #293b30;
+    box-sizing: border-box;
+}
+
+.maquinaria-workspace *,
+.maquinaria-workspace *::before,
+.maquinaria-workspace *::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================
+   ENCABEZADO
+========================================== */
+
+.maquinaria-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 22px;
+}
+
+.maquinaria-heading .page-eyebrow {
+    margin-bottom: 10px;
+    color: #43845c;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 1.7px;
+}
+
+.maquinaria-heading h1 {
+    margin: 0 0 8px;
+    color: #253b2d;
+    font-size: 29px;
+    font-weight: 750;
+    letter-spacing: -0.8px;
+    line-height: 1.2;
+}
+
+.maquinaria-heading p {
+    margin: 0;
+    color: #839087;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* BOTÓN REGISTRAR MAQUINARIA */
+
+.btn-nueva-maquina {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-shrink: 0;
+
+    min-height: 44px;
+    padding: 11px 19px;
+
+    background: #32764e;
+    border: 1px solid #32764e;
+    border-radius: 9px;
+
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: none;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.2s ease;
+}
+
+.btn-nueva-maquina span {
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1;
+}
+
+.btn-nueva-maquina:hover {
+    background: #255c3c;
+    border-color: #255c3c;
+    box-shadow: 0 5px 14px rgba(50, 118, 78, 0.18);
+    transform: translateY(-1px);
+}
+
+/* ==========================================
+   INDICADORES
+========================================== */
+
+.maquinaria-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 27px;
+}
+
+.stat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    min-height: 29px;
+    padding: 7px 12px;
+
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.stat-dot {
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    border-radius: 50%;
+}
+
+.stat-total {
+    background: #edf0ed;
+    color: #58665c;
+}
+
+.stat-total .stat-dot {
+    background: #69796d;
+}
+
+.stat-available {
+    background: #e8f4e9;
+    color: #37844a;
+}
+
+.stat-available .stat-dot {
+    background: #378b49;
+}
+
+.stat-inactive {
+    background: #fff0e2;
+    color: #a56b2e;
+}
+
+.stat-inactive .stat-dot {
+    background: #c17c31;
+}
+
+/* ==========================================
+   BUSCADOR Y FILTROS
+========================================== */
+
+.maquinaria-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 230px;
+    gap: 16px;
+    align-items: end;
+    margin-bottom: 22px;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+}
+
+.filter-group label {
+    color: #415447;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.search-control {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.search-control input,
+.filter-type select {
+    width: 100%;
+    height: 49px;
+    padding: 0 15px;
+
+    background: #ffffff;
+    border: 1px solid #dfe7e0;
+    border-radius: 9px;
+
+    color: #35483a;
+    font-family: inherit;
+    font-size: 13px;
+
+    outline: none;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.search-control input {
+    padding-right: 52px;
+}
+
+.search-control input::placeholder {
+    color: #9ba69d;
+}
+
+.search-control input:hover,
+.filter-type select:hover {
+    border-color: #b4c9b9;
+}
+
+.search-control input:focus,
+.filter-type select:focus {
+    border-color: #398057;
+    box-shadow: 0 0 0 3px rgba(57, 128, 87, 0.10);
+}
+
+/* BOTÓN DE BÚSQUEDA */
+
+.search-button {
+    position: absolute;
+    right: 7px;
+    top: 50%;
+    transform: translateY(-50%);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 36px;
+    height: 36px;
+
+    padding: 8px;
+    border: none;
+    border-radius: 7px;
+
+    background: transparent;
+    color: #8a9a8e;
+
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.search-button svg {
+    display: block;
+    width: 19px;
+    height: 19px;
+}
+
+.search-button:hover {
+    background: #edf5ef;
+    color: #32764e;
+}
+
+/* SELECT */
+
+.filter-type select {
+    appearance: none;
+    cursor: pointer;
+    padding-right: 38px;
+
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23839387' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+}
+
+/* ==========================================
+   AVISO INFORMATIVO
+========================================== */
+
+.inventory-notice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    margin-bottom: 22px;
+    padding: 14px 17px;
+
+    background: #e9f4eb;
+    border: 1px solid #e1eee4;
+    border-radius: 9px;
+}
+
+.notice-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    width: 18px;
+    height: 18px;
+
+    border: 1.5px solid #579569;
+    border-radius: 50%;
+
+    color: #47875a;
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.inventory-notice p {
+    margin: 0;
+    color: #52705a;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* ==========================================
+   TABLA DE INVENTARIO
+========================================== */
+
+.inventory-table-wrapper {
+    width: 100%;
+    overflow: hidden;
+
+    background: #ffffff;
+    border: 1px solid #e0e8e1;
+    border-radius: 13px;
+
+    box-shadow: 0 3px 16px rgba(28, 55, 38, 0.035);
+}
+
+.inventory-scroll {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.inventory-table {
+    width: 100%;
+    min-width: 790px;
+
+    border-collapse: collapse;
+    border-spacing: 0;
+
+    text-align: left;
+    font-size: 12px;
+}
+
+/* ENCABEZADOS */
+
+.inventory-table thead {
+    background: #edf2ed;
+}
+
+.inventory-table th {
+    padding: 18px 19px;
+
+    color: #435447;
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+
+    border-bottom: 1px solid #e4eae5;
+}
+
+/* FILAS */
+
+.inventory-table td {
+    padding: 20px 19px;
+    color: #405044;
+    vertical-align: middle;
+
+    border-bottom: 1px solid #e9eee9;
+}
+
+.inventory-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.inventory-table tbody tr {
+    transition: background 0.15s ease;
+}
+
+.inventory-table tbody tr:hover {
+    background: #fafcf9;
+}
+
+/* ==========================================
+   IDENTIDAD DE MAQUINARIA
+========================================== */
+
+.machine-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 190px;
+}
+
+.machine-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    width: 39px;
+    height: 39px;
+
+    background: #f2f5f2;
+    border-radius: 9px;
+
+    font-size: 18px;
+}
+
+.machine-details {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.machine-details strong {
+    color: #33483a;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.machine-details span {
+    color: #89968c;
+    font-size: 11px;
+}
+
+/* PATENTE */
+
+.plate-cell {
+    color: #435348;
+    font-size: 12px;
+    font-weight: 550;
+    white-space: nowrap;
+}
+
+/* TARIFA */
+
+.rate-cell {
+    color: #34493a;
+    font-size: 12px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.rate-cell span {
+    color: #8a978d;
+    font-size: 11px;
+    font-weight: 400;
+}
+
+/* ==========================================
+   ESTADOS DE MAQUINARIA
+========================================== */
+
+.machine-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+
+    padding: 7px 10px;
+    border-radius: 7px;
+
+    background: #eef3ee;
+    color: #526d58;
+
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.machine-status-dot {
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #6c9875;
+}
+
+/* ==========================================
+   DISPONIBILIDAD
+========================================== */
+
+.availability-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.availability-switch {
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+
+    width: 49px;
+    height: 27px;
+
+    border-radius: 30px;
+    background: #78877c;
+
+    transition: background 0.2s ease;
+}
+
+.availability-switch.is-on {
+    background: #32813e;
+}
+
+.switch-thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+
+    width: 21px;
+    height: 21px;
+
+    border-radius: 50%;
+    background: #ffffff;
+
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+
+    transition: transform 0.2s ease;
+}
+
+.availability-switch.is-on .switch-thumb {
+    transform: translateX(22px);
+}
+
+.availability-text {
+    color: #7e8b81;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+/* IMPORTANTE:
+   Los interruptores son visuales en esta etapa.
+   No modifican la base de datos todavía.
+*/
+
+/* ==========================================
+   TABLA VACÍA
+========================================== */
+
+.inventory-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    padding: 45px 20px;
+    text-align: center;
+}
+
+.empty-symbol {
+    margin-bottom: 13px;
+    font-size: 28px;
+}
+
+.inventory-empty strong {
+    color: #3d5142;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.inventory-empty p {
+    margin: 9px 0 18px;
+    color: #8a968d;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.inventory-empty a {
+    padding: 10px 15px;
+    border: 1px solid #d4e5d8;
+    border-radius: 8px;
+    background: #edf6ef;
+
+    color: #32764e;
+    font-size: 12px;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.inventory-empty a:hover {
+    background: #e0f0e4;
+}
+
+/* ==========================================
+   PIE DE TABLA
+========================================== */
+
+.inventory-table-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+
+    padding: 16px 19px;
+
+    background: #f8faf8;
+    border-top: 1px solid #e9eee9;
+}
+
+.inventory-table-footer span {
+    color: #89958b;
+    font-size: 11px;
+}
+
+.inventory-table-footer a {
+    color: #397b51;
+    font-size: 11px;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.inventory-table-footer a:hover {
+    text-decoration: underline;
+}
+
+/* ==========================================
+   MENSAJES
+========================================== */
+
+.maquinaria-alert {
+    margin-bottom: 20px;
+    padding: 14px 17px;
+
+    background: #eaf6ed;
+    border: 1px solid #cce8d3;
+    border-radius: 9px;
+
+    color: #28623d;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
+@media (max-width: 1100px) {
+
+    .maquinaria-filters {
+        grid-template-columns: minmax(0, 1fr) 190px;
+    }
+
+    .inventory-table th,
+    .inventory-table td {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+}
+
+@media (max-width: 800px) {
+
+    .maquinaria-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 18px;
+    }
+
+    .maquinaria-filters {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .btn-nueva-maquina {
+        width: 100%;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .maquinaria-heading h1 {
+        font-size: 24px;
+    }
+
+    .maquinaria-stats {
+        gap: 7px;
+    }
+
+    .stat-chip {
+        font-size: 10px;
+        padding: 7px 10px;
+    }
+
+    .inventory-notice {
+        align-items: flex-start;
+    }
+
+    .inventory-table-footer {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+}
+
+
+/* ==========================================
+   ACCIONES CRUD DE MAQUINARIA
+========================================== */
+
+.machine-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+}
+
+.machine-actions form {
+    margin: 0;
+}
+
+.machine-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 8px 11px;
+
+    border: 1px solid transparent;
+    border-radius: 7px;
+
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 650;
+    text-decoration: none;
+
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+/* CONSULTAR */
+
+.action-view {
+    background: #edf3f0;
+    color: #47745b;
+}
+
+.action-view:hover {
+    background: #dcece3;
+}
+
+/* EDITAR */
+
+.action-edit {
+    background: #eaf1ff;
+    color: #426da6;
+}
+
+.action-edit:hover {
+    background: #dbe7fc;
+}
+
+/* ELIMINAR */
+
+.action-delete {
+    background: #fff0ee;
+    color: #b84d45;
+}
+
+.action-delete:hover {
+    background: #fbdedb;
+}
+
+
+/* FORMULARIO EDITAR MAQUINARIA */
+
+.machine-form-card {
+    max-width: 850px;
+    margin-top: 24px;
+    padding: 32px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+}
+
+.machine-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.machine-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.machine-form-field label {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.machine-form-field input:not([type="checkbox"]),
+.machine-form-field select,
+.machine-form-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    background: #ffffff;
+    color: #1e293b;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.machine-form-field input:focus,
+.machine-form-field select:focus,
+.machine-form-field textarea:focus {
+    outline: none;
+    border-color: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12);
+}
+
+.machine-form-field input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #16a34a;
+    cursor: pointer;
+}
+
+.machine-form-field small {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.machine-field-error {
+    color: #dc2626;
+    font-size: 12px;
+}
+
+.machine-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 32px;
+    padding-top: 22px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.machine-cancel-btn,
+.machine-save-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 20px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.machine-cancel-btn {
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+}
+
+.machine-save-btn {
+    color: #ffffff;
+    background: #15803d;
+    border: 1px solid #15803d;
+}
+
+.machine-save-btn:hover {
+    background: #166534;
+}
+
+@media (max-width: 700px) {
+    .machine-form-card {
+        padding: 20px;
+    }
+
+    .machine-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .machine-form-actions {
+        flex-wrap: wrap;
+    }
+}
+
+
+/* MODAL ELIMINAR MAQUINARIA */
+
+.machine-modal-overlay[hidden] {
+    display: none;
+}
+
+.machine-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(3px);
+}
+
+.machine-modal {
+    width: 100%;
+    max-width: 430px;
+    padding: 30px;
+    box-sizing: border-box;
+    background: #ffffff;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+
+.machine-modal-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    margin-bottom: 18px;
+    border-radius: 50%;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.machine-modal h2 {
+    margin: 0 0 12px;
+    font-size: 21px;
+    color: #0f172a;
+}
+
+.machine-modal p {
+    color: #475569;
+    line-height: 1.6;
+    font-size: 14px;
+}
+
+.machine-modal-warning {
+    padding: 12px;
+    border-radius: 8px;
+    background: #fff7ed;
+    color: #9a3412 !important;
+}
+
+.machine-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+}
+
+.machine-delete-confirm {
+    padding: 11px 18px;
+    border: none;
+    border-radius: 9px;
+    background: #dc2626;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.machine-delete-confirm:hover {
+    background: #b91c1c;
+}
+
+/* MAQUINARIAS DESHABILITADAS */
+
+.inventory-table tbody tr.machine-disabled {
+    background-color: #f1f5f9;
+}
+
+.inventory-table tbody tr.machine-disabled:hover {
+    background-color: #e2e8f0;
+}
+
+.machine-disabled .machine-identity {
+    opacity: 0.65;
+}
+
+.machine-disabled-label {
+    display: inline-block;
+    width: fit-content;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background-color: #fee2e2;
+    color: #b91c1c;
+    font-size: 11px;
+    font-weight: 700;
+}

@@ -1,6 +1,7 @@
 from django.db import models
 from django.conf import settings
-
+from django.utils import timezone
+from django.db.models import Exists, OuterRef
 
 class TipoMaquinaria(models.Model):
   id_tipomaquina = models.AutoField(primary_key=True)

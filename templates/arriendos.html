@@ -1,0 +1,390 @@
+
+{% load static %}
+<!-- prettier-ignore-file -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Arriendos | Fundo San Carlos</title>
+
+    <link rel="stylesheet" href="{% static 'inicio.css' %}">
+    <link rel="stylesheet" href="{% static 'maquinarias.css' %}">
+    <link rel="stylesheet" href="{% static 'arriendos.css' %}">
+    <link rel="stylesheet" href="{% static 'calendario_arriendos.css' %}">
+</head>
+<!-- MODAL ELIMINAR ARRIENDO -->
+<div id="modalEliminarArriendo" class="machine-modal-overlay" hidden>
+    <div class="machine-modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="tituloEliminarArriendo">
+
+        <div class="machine-modal-icon">!</div>
+
+        <h2 id="tituloEliminarArriendo">
+            Eliminar arriendo
+        </h2>
+
+        <p>
+            ¿Estás seguro de que deseas eliminar
+            el arriendo de
+            <strong id="clienteEliminarArriendo"></strong>?
+        </p>
+
+        <p class="machine-modal-warning">
+            Esta acción es permanente.
+            Solo se permite eliminar arriendos
+            programados con pago pendiente.
+        </p>
+
+        <form id="formEliminarArriendo" method="POST">
+            {% csrf_token %}
+
+            <div class="machine-modal-actions">
+                <button
+                    type="button"
+                    class="machine-cancel-btn"
+                    onclick="cerrarEliminarArriendo()">
+                    Cancelar
+                </button>
+
+                <button type="submit" class="machine-delete-confirm">
+                    Sí, eliminar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const modalEliminarArriendo = document.getElementById(
+        "modalEliminarArriendo"
+    );
+
+    const formEliminarArriendo = document.getElementById(
+        "formEliminarArriendo"
+    );
+
+    function abrirEliminarArriendo(boton) {
+        const cliente = boton.dataset.cliente;
+        const url = boton.dataset.url;
+
+        document.getElementById(
+            "clienteEliminarArriendo"
+        ).textContent = cliente;
+
+        formEliminarArriendo.action = url;
+        modalEliminarArriendo.hidden = false;
+    }
+
+    function cerrarEliminarArriendo() {
+        modalEliminarArriendo.hidden = true;
+    }
+
+    modalEliminarArriendo.addEventListener("click", function(event) {
+        if (event.target === modalEliminarArriendo) {
+            cerrarEliminarArriendo();
+        }
+    });
+
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape" && !modalEliminarArriendo.hidden) {
+            cerrarEliminarArriendo();
+        }
+    });
+</script>
+<body>
+<div class="app-layout">
+
+    <!-- SIDEBAR -->
+    {% include 'sidebar.html' %}
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+
+        <header class="top-header">
+            <div class="breadcrumb">
+                Gestión de arriendos /
+                <strong>Arriendos</strong>
+            </div>
+
+            <div class="user-profile">
+                <div class="user-info">
+                    <span class="user-name">
+                        {{ request.user.username }}
+                    </span>
+                    <span class="user-role">
+                        Usuario del sistema
+                    </span>
+                </div>
+
+                <div class="avatar-circle">
+                    {{ request.user.username|first|upper }}
+                </div>
+
+                <form method="POST" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-btn">
+                        Cerrar sesión
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <!-- WORKSPACE -->
+        <div class="workspace">
+            <div class="maquinaria-workspace">
+
+                <!-- ENCABEZADO -->
+                <div class="maquinaria-heading">
+                    <div>
+                        <div class="page-eyebrow">
+                            GESTIÓN DE SERVICIOS
+                        </div>
+
+                        <h1>Arriendos</h1>
+
+                        <p>
+                            Administración y seguimiento de
+                            los servicios de maquinaria agrícola.
+                        </p>
+                    </div>
+
+                    <a href="{% url 'registrar_arriendo' %}"
+                       class="btn-nueva-maquina">
+                        <span>+</span>
+                        Registrar arriendo
+                    </a>
+                </div>
+
+                <!-- MENSAJES -->
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="maquinaria-alert">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                    <div class="arriendos-view-switch">
+                        <a href="{% url 'calendario_arriendos' %}"
+                          class="view-switch-btn">
+                            ▦ Calendario
+                        </a>
+
+                        <a href="{% url 'arriendos' %}"
+                          class="view-switch-btn active">
+                            ☷ Listado de arriendos
+                        </a>
+                    </div>
+
+                    <!-- INDICADORES -->
+                    <div class="maquinaria-stats">
+
+                        <div class="stat-chip stat-total">
+                            <span class="stat-dot"></span>
+                            {{ total_arriendos }} registrados
+                        </div>
+
+                        <div class="stat-chip stat-available">
+                            <span class="stat-dot"></span>
+                            {{ programados }} programados
+                        </div>
+
+                        <div class="stat-chip stat-inactive">
+                            <span class="stat-dot"></span>
+                            {{ finalizados }} finalizados
+                        </div>
+
+                    </div>
+                    <!-- BUSCADOR Y FILTROS DE ARRIENDOS -->
+                    <form method="GET"
+                          action="{% url 'arriendos' %}"
+                          class="arriendos-filters">
+
+                        <div class="arriendos-search">
+                            <span class="arriendos-search-icon">⌕</span>
+
+                            <input
+                                type="search"
+                                name="buscar"
+                                value="{{ busqueda }}"
+                                placeholder="Buscar cliente, predio o maquinaria..."
+                                aria-label="Buscar arriendos">
+                        </div>
+
+                        <div class="arriendos-filter-select">
+                            <select name="estado" aria-label="Filtrar por estado">
+
+                                <option value="">Todos los estados</option>
+
+                                {% for estado in estados %}
+                                    <option value="{{ estado.pk }}"
+                                        {% if estado_seleccionado == estado.pk|stringformat:"s" %}selected{% endif %}>
+                                        {{ estado.nombre_estado }}
+                                    </option>
+                                {% endfor %}
+
+                            </select>
+                        </div>
+
+                        <button type="submit" class="arriendos-btn-filter">
+                            Filtrar
+                        </button>
+
+                        <a href="{% url 'arriendos' %}"
+                          class="arriendos-btn-clear">
+                            Limpiar
+                        </a>
+
+                    </form>
+                <!-- TABLA -->
+                <div class="inventory-table-wrapper">
+                    <div class="inventory-scroll">
+
+                        <table class="inventory-table">
+                            <thead>
+                                <tr>
+                                    <th>Cliente</th>
+                                    <th>Dirección del predio</th>
+                                    <th>Maquinaria</th>
+                                    <th>Inicio</th>
+                                    <th>Término</th>
+                                    <th>Estado</th>
+                                    <th>Pago</th>
+                                    <th>Tarifa / ha</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for arriendo in arriendos %}
+                                <tr>
+                                    <!-- CLIENTE -->
+                                    <td>
+                                        <div class="machine-details">
+                                            <strong>
+                                                {{ arriendo.id_clientepredio.nombre }}
+                                                {{ arriendo.id_clientepredio.apellido }}
+                                            </strong>
+                                        </div>
+                                    </td>
+                                    <!-- DIRECCIÓN DEL PREDIO -->
+                                    <td class="predio-cell">
+                                        {{ arriendo.id_clientepredio.direccion_predio|default:"Sin dirección registrada" }}
+                                    </td>
+                                    <!-- MAQUINARIA -->
+                                    <td>
+                                        <div class="machine-identity">
+                                            <div class="machine-icon">🚜</div>
+                                            <div class="machine-details">
+                                                <strong>
+                                                    {{ arriendo.id_maquinaria.nombre_equipo }}
+                                                </strong>
+                                                <span>
+                                                    {{ arriendo.id_maquinaria.patente|default:"Sin patente" }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </td>
+
+                                    <!-- FECHAS -->
+                                    <td>
+                                        {{ arriendo.fecha_inicio|date:"d/m/Y H:i" }}
+                                    </td>
+
+                                    <td>
+                                        {% if arriendo.fecha_termino %}
+                                            {{ arriendo.fecha_termino|date:"d/m/Y H:i" }}
+                                        {% else %}
+                                            Sin definir
+                                        {% endif %}
+                                    </td>
+
+                                    <!-- ESTADO -->
+                                    <td>
+                                        <span class="machine-status">
+                                            <span class="machine-status-dot"></span>
+                                            {{ arriendo.id_estadoServicio.nombre_estado }}
+                                        </span>
+                                    </td>
+
+                                    <!-- PAGO -->
+                                    <td>
+                                        {{ arriendo.id_estadopago.nombre_estado }}
+                                    </td>
+
+                                    <!-- TARIFA -->
+                                    <td class="rate-cell">
+                                        ${{ arriendo.tarifa_aplicada }}
+                                        <span>/ ha</span>
+                                    </td>
+
+                                    <!-- ACCIONES -->
+                                    <td>
+                                        <div class="machine-actions">
+                                          <a href="{% url 'editar_arriendo' arriendo.id_servicio %}"
+                                            class="machine-action action-edit">
+                                              Editar
+                                          </a>
+                                          <button
+                                              type="button"
+                                              class="machine-action action-delete"
+                                              data-url="{% url 'eliminar_arriendo' arriendo.id_servicio %}"
+                                              data-cliente="{{ arriendo.id_clientepredio.nombre }} {{ arriendo.id_clientepredio.apellido }}"
+                                              onclick="abrirEliminarArriendo(this)">
+                                              Eliminar
+                                          </button>
+                                      </div>
+                                    </td>
+                                </tr>
+
+                                {% empty %}
+                                <tr>
+                                    <td colspan="9">
+                                        <div class="inventory-empty">
+                                            <div class="empty-symbol">🚜</div>
+
+                                            <strong>
+                                                No hay arriendos registrados
+                                            </strong>
+
+                                            <p>
+                                                Registra el primer arriendo
+                                                para comenzar a gestionar
+                                                los servicios.
+                                            </p>
+
+                                            <a href="{% url 'registrar_arriendo' %}">
+                                                Registrar arriendo
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+
+                    </div>
+
+                    <!-- PIE DE TABLA -->
+                    <div class="inventory-table-footer">
+                        <span>
+                            Mostrando {{ total_arriendos }}
+                            arriendos registrados
+                        </span>
+
+                        <a href="{% url 'registrar_arriendo' %}">
+                            + Agregar arriendo
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

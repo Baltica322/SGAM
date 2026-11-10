@@ -616,3 +616,164 @@ body {
         justify-content: center;
     }
 }
+
+/* SECCIONES DEL SIDEBAR */
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.nav-section {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.nav-section + .nav-section {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding-top: 22px;
+}
+
+.nav-section-title {
+    padding: 0 14px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+    color: #8fa99b;
+}
+
+.nav-section .nav-item {
+    width: 100%;
+}
+
+
+/* =========================================
+   SIDEBAR VERDE - FUNDO SAN CARLOS
+   ========================================= */
+
+.sidebar {
+    background: #142C25;
+    color: #D3E2D9;
+    border-right: 1px solid #345045;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+/* ENCABEZADO */
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo-box {
+    background: #2B6046;
+    color: #B8E6C5;
+    border-radius: 12px;
+}
+
+.brand-title {
+    color: #FFFFFF;
+    font-weight: 700;
+}
+
+.brand-subtitle {
+    color: #9FB8AB;
+}
+
+/* NAVEGACIÓN */
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.nav-section {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.nav-section + .nav-section {
+    border-top: 1px solid #345045;
+    padding-top: 22px;
+}
+
+.nav-section-title {
+    padding: 0 14px 10px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+    color: #8FA99B;
+}
+
+/* ENLACES */
+
+.sidebar .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 12px 14px;
+    border-radius: 9px;
+
+    color: #D3E2D9;
+    text-decoration: none;
+
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.sidebar .nav-item .nav-icon {
+    color: #B9CDC2;
+}
+
+/* HOVER */
+
+.sidebar .nav-item:hover {
+    background: #213F32;
+    color: #FFFFFF;
+}
+
+/* OPCIÓN ACTIVA */
+
+.sidebar .nav-item.active {
+    background: #2B6046;
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+.sidebar .nav-item.active .nav-icon {
+    color: #FFFFFF;
+}
+
+/* PIE DEL SIDEBAR */
+
+.sidebar-footer {
+    border-top: 1px solid #345045;
+    margin-top: 28px;
+    padding-top: 24px;  
+}
+
+.footer-season {
+    color: #9FB8AB;
+}
+
+.footer-location {
+    color: #D3E2D9;
+}
+
+.footer-status {
+    color: #B8E6C5;
+}
+
+.status-check {
+    color: #8BD6A6;
+}

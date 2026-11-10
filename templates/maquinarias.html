@@ -1,0 +1,235 @@
+<!-- prettier-ignore-file -->
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maquinarias | Fundo San Carlos</title>
+    <link rel="stylesheet" href="{% static 'inicio.css' %}">
+    <link rel="stylesheet" href="{% static 'maquinarias.css' %}">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- SIDEBAR -->
+        {% include 'sidebar.html' %}
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="main-content">
+            <header class="top-header">
+                <div class="breadcrumb">
+                    Gestión de arriendos / <strong>Maquinarias</strong>
+                </div>
+                <div class="user-profile">
+                    <div class="user-info">
+                        <span class="user-name">{{ request.user.username }}</span>
+                        <span class="user-role">Usuario del sistema</span>
+                    </div>
+                    <div class="avatar-circle">{{ request.user.username|first|upper }}</div>
+                    <form method="POST" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="logout-btn">Cerrar sesión</button>
+                    </form>
+                </div>
+            </header>
+
+            <div class="workspace">
+                <div class="maquinaria-workspace">
+                    <!-- ENCABEZADO -->
+                    <div class="maquinaria-heading">
+                        <div>
+                            <div class="page-eyebrow">INVENTARIO DE EQUIPOS</div>
+                            <h1>Maquinarias</h1>
+                            <p>Inventario y estado operativo · {{ total_maquinas }} equipos registrados</p>
+                        </div>
+                        <!-- Habilitar enlace al crear la ruta registrar_maquina -->
+                        <button type="button" class="btn-nueva-maquina" disabled>
+                            <span>+</span> Registrar maquinaria
+                        </button>
+                    </div>
+
+                    <!-- MENSAJES -->
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="maquinaria-alert">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+
+                    <!-- INDICADORES -->
+                    <div class="maquinaria-stats">
+                        <div class="stat-chip stat-total">
+                            <span class="stat-dot"></span>
+                            {{ total_maquinas }} registradas
+                        </div>
+                        <div class="stat-chip stat-available">
+                            <span class="stat-dot"></span>
+                            {{ disponibles }} disponibles
+                        </div>
+                        <div class="stat-chip stat-inactive">
+                            <span class="stat-dot"></span>
+                            {{ no_disponibles }} no disponibles
+                        </div>
+                    </div>
+
+                    <!-- FILTROS -->
+                    <form method="GET" action="{% url 'maquinarias' %}" class="maquinaria-filters">
+                        <div class="filter-group filter-search">
+                            <label for="buscar">Buscar maquinaria</label>
+                            <div class="search-control">
+                                <input type="search" id="buscar" name="buscar" placeholder="Nombre o patente" value="{{ busqueda }}">
+                                <button type="submit" class="search-button" aria-label="Buscar maquinaria">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="11" cy="11" r="7"></circle>
+                                        <path d="m20 20-4-4"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="filter-group filter-type">
+                            <label for="tipo">Tipo de maquinaria</label>
+                            <select id="tipo" name="tipo" onchange="this.form.submit()">
+                                <option value="">Todos los tipos</option>
+                                {% for tipo in tipos %}
+                                    {% if tipo_seleccionado == tipo.id_tipomaquina|stringformat:"s" %}
+                                        <option value="{{ tipo.id_tipomaquina }}" selected>{{ tipo.nombre_tipo }}</option>
+                                    {% else %}
+                                        <option value="{{ tipo.id_tipomaquina }}">{{ tipo.nombre_tipo }}</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </form>
+
+                    <!-- AVISO -->
+                    <div class="inventory-notice">
+                        <div class="notice-icon">i</div>
+                        <p>El estado operativo se consulta desde la base de datos y la disponibilidad se determina según los arriendos registrados.</p>
+                    </div>
+
+                    <!-- TABLA -->
+                    <div class="inventory-table-wrapper">
+                        <div class="inventory-scroll">
+                            <table class="inventory-table">
+                                <thead>
+                                    <tr>
+                                        <th>Maquinaria / Tipo</th>
+                                        <th>Patente</th>
+                                        <th>Tarifa por hectárea</th>
+                                        <th>Estado</th>
+                                        <th>Disponible</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for maquina in maquinas %}
+                                        <tr class="{% if not maquina.maquina_activa %}machine-disabled{% endif %}"> 
+                                            <td>
+                                                <div class="machine-identity">
+                                                    <div class="machine-icon">🚜</div>
+                                                    <div class="machine-details">
+                                                        <strong>{{ maquina.nombre_equipo }}</strong>
+                                                        <span>{{ maquina.id_tipomaquina.nombre_tipo }}</span>
+
+                                                        {% if not maquina.maquina_activa %}
+                                                            <span class="machine-disabled-label">
+                                                                Deshabilitada
+                                                            </span>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="plate-cell">{{ maquina.patente|default:"Sin patente" }}</td>
+                                            <td class="rate-cell">${{ maquina.tarifa_hectarea }} <span>/ ha</span></td>
+                                            <td>
+                                                <span class="machine-status">
+                                                    <span class="machine-status-dot"></span>
+                                                    {{ maquina.id_estadomaquina.nombre_estado }}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="availability-cell">
+                                                    {% if not maquina.maquina_activa %}
+                                                        <span class="availability-text">No — Inactiva</span>
+                                                    {% elif maquina.esta_arrendada %}
+                                                        <span class="availability-text">No — Arrendada</span>
+                                                    {% else %}
+                                                        <span class="availability-text">Sí — Disponible</span>
+                                                    {% endif %}
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="machine-actions">
+                                                    <a href="{% url 'editar_maquina' maquina.id_maquinaria %}" class="machine-action action-edit">Editar</a>
+                                                    <button type="button" class="machine-action action-delete" data-id="{{ maquina.id_maquinaria }}" data-name="{{ maquina.nombre_equipo }}" data-delete-url="{% url 'eliminar_maquina' maquina.id_maquinaria %}" onclick="abrirEliminar(this)">Eliminar</button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% empty %}
+                                        <tr>
+                                            <td colspan="6">
+                                                <div class="inventory-empty">
+                                                    <div class="empty-symbol">🚜</div>
+                                                    <strong>No se encontraron maquinarias</strong>
+                                                    <p>Prueba con otra búsqueda o registra un nuevo equipo.</p>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <!-- PIE DE TABLA -->
+                        <div class="inventory-table-footer">
+                            <span>Mostrando {{ maquinas|length }} de {{ total_maquinas }} maquinarias</span>
+                            <!-- Habilitar al implementar registrar_maquina -->
+                            <span>+ Agregar equipo (próximamente)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL ELIMINAR: fuera de la tabla -->
+    <div id="modalEliminar" class="machine-modal-overlay" hidden>
+        <div class="machine-modal" role="dialog" aria-modal="true" aria-labelledby="modalEliminarTitulo">
+            <div class="machine-modal-icon">!</div>
+            <h2 id="modalEliminarTitulo">Eliminar maquinaria</h2>
+            <p>¿Estás seguro de que deseas eliminar <strong id="nombreMaquinaEliminar"></strong>?</p>
+            <p class="machine-modal-warning">Esta acción no se puede deshacer. Si la maquinaria tiene arriendos registrados, el sistema impedirá eliminarla.</p>
+            <form id="formEliminarMaquina" method="POST">
+                {% csrf_token %}
+                <div class="machine-modal-actions">
+                    <button type="button" class="machine-cancel-btn" onclick="cerrarEliminar()">Cancelar</button>
+                    <button type="submit" class="machine-delete-confirm">Sí, eliminar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const modalEliminar = document.getElementById('modalEliminar');
+        const formEliminar = document.getElementById('formEliminarMaquina');
+        const nombreMaquinaEliminar = document.getElementById('nombreMaquinaEliminar');
+
+        function abrirEliminar(boton) {
+            nombreMaquinaEliminar.textContent = boton.dataset.name;
+            formEliminar.action = boton.dataset.deleteUrl;
+            modalEliminar.hidden = false;
+        }
+
+        function cerrarEliminar() {
+            modalEliminar.hidden = true;
+            formEliminar.removeAttribute('action');
+        }
+
+        modalEliminar.addEventListener('click', function (event) {
+            if (event.target === modalEliminar) cerrarEliminar();
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !modalEliminar.hidden) cerrarEliminar();
+        });
+    </script>
+</body>
+</html>

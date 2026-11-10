@@ -1,0 +1,99 @@
+
+{% load static %}
+<!-- prettier-ignore-file -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editar maquinaria | Fundo San Carlos</title>
+    <link rel="stylesheet" href="{% static 'inicio.css' %}">
+    <link rel="stylesheet" href="{% static 'maquinarias.css' %}">
+</head>
+<body>
+<div class="app-layout">
+    <!-- SIDEBAR -->
+    {% include 'sidebar.html' %}
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+        <header class="top-header">
+            <div class="breadcrumb">
+                Gestión de arriendos /
+                <a href="{% url 'maquinarias' %}">Maquinarias</a> /
+                <strong>Editar</strong>
+            </div>
+            <div class="user-profile">
+                <div class="user-info">
+                    <span class="user-name">{{ request.user.username }}</span>
+                    <span class="user-role">Usuario del sistema</span>
+                </div>
+                <div class="avatar-circle">
+                    {{ request.user.username|first|upper }}
+                </div>
+                <form method="POST" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-btn">Cerrar sesión</button>
+                </form>
+            </div>
+        </header>
+
+        <div class="workspace">
+            <div class="maquinaria-workspace">
+                <div class="maquinaria-heading">
+                    <div>
+                        <div class="page-eyebrow">GESTIÓN DE EQUIPOS</div>
+                        <h1>Editar maquinaria</h1>
+                        <p>Actualiza los datos de {{ maquina.nombre_equipo }}.</p>
+                    </div>
+                    <a href="{% url 'maquinarias' %}" class="machine-action action-view">
+                        Volver al inventario
+                    </a>
+                </div>
+
+                <div class="machine-form-card">
+                    <form method="POST" class="machine-edit-form">
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                            <div class="maquinaria-alert">
+                                {{ form.non_field_errors }}
+                            </div>
+                        {% endif %}
+
+                        <div class="machine-form-grid">
+                            {% for campo in form %}
+                                <div class="machine-form-field">
+                                    <label for="{{ campo.id_for_label }}">
+                                        {{ campo.label }}
+                                    </label>
+                                    {{ campo }}
+
+                                    {% if campo.help_text %}
+                                        <small>{{ campo.help_text }}</small>
+                                    {% endif %}
+
+                                    {% for error in campo.errors %}
+                                        <span class="machine-field-error">
+                                            {{ error }}
+                                        </span>
+                                    {% endfor %}
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="machine-form-actions">
+                            <a href="{% url 'maquinarias' %}" class="machine-cancel-btn">
+                                Cancelar
+                            </a>
+                            <button type="submit" class="machine-save-btn">
+                                Guardar cambios
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

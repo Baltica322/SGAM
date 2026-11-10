@@ -1,0 +1,92 @@
+
+<!-- SIDEBAR COMPARTIDO SGAM -->
+<aside class="sidebar">
+
+    <div>
+        <!-- LOGO -->
+        <div class="sidebar-header">
+            <div class="logo-box">🌿</div>
+
+            <div>
+                <div class="brand-title">
+                    Fundo San Carlos
+                </div>
+                <div class="brand-subtitle">
+                    GESTIÓN DE MAQUINARIA
+                </div>
+            </div>
+        </div>
+
+        <!-- NAVEGACIÓN -->
+        <nav class="sidebar-nav">
+
+            <!-- OPERACIONES -->
+            <div class="nav-section">
+                <div class="nav-section-title">
+                    OPERACIONES
+                </div>
+
+                <a href="{% url 'inicio' %}"
+                   class="nav-item {% if request.resolver_match.url_name == 'inicio' %}active{% endif %}"
+                   {% if request.resolver_match.url_name == 'inicio' %}aria-current="page"{% endif %}>
+                    <span class="nav-icon">▦</span>
+                    <span>Panel principal</span>
+                </a>
+
+                <a href="{% url 'maquinarias' %}"
+                   class="nav-item {% if request.resolver_match.url_name == 'maquinarias' or request.resolver_match.url_name == 'editar_maquina' %}active{% endif %}"
+                   {% if request.resolver_match.url_name == 'maquinarias' or request.resolver_match.url_name == 'editar_maquina' %}aria-current="page"{% endif %}>
+                    <span class="nav-icon">🚜</span>
+                    <span>Maquinarias</span>
+                </a>
+
+                <a href="{% url 'calendario_arriendos' %}"
+                class="nav-item {% if request.resolver_match.url_name == 'calendario_arriendos' or request.resolver_match.url_name == 'arriendos' or request.resolver_match.url_name == 'registrar_arriendo' or request.resolver_match.url_name == 'editar_arriendo' %}active{% endif %}"
+                {% if request.resolver_match.url_name == 'calendario_arriendos' or request.resolver_match.url_name == 'arriendos' or request.resolver_match.url_name == 'registrar_arriendo' or request.resolver_match.url_name == 'editar_arriendo' %}aria-current="page"{% endif %}>
+                    <span class="nav-icon">⊕</span>
+                    <span>Arriendos</span>
+                </a>
+            </div>
+
+            <!-- ADMINISTRACIÓN -->
+            <div class="nav-section">
+                <div class="nav-section-title">
+                    ADMINISTRACIÓN Y CONSULTAS
+                </div>
+
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">▥</span>
+                    <span>Reportes y pagos</span>
+                </a>
+
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">♙</span>
+                    <span>Clientes y predios</span>
+                </a>
+
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">⚙</span>
+                    <span>Configuración</span>
+                </a>
+            </div>
+
+        </nav>
+    </div>
+
+    <!-- PIE -->
+    <div class="sidebar-footer">
+        <div class="footer-season">
+            TEMPORADA 2026 / 27
+        </div>
+
+        <div class="footer-location">
+            Fundo San Carlos · Chile
+        </div>
+
+        <div class="footer-status">
+            <span class="status-check">✓</span>
+            Sistema operativo
+        </div>
+    </div>
+
+</aside>
