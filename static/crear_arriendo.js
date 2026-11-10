@@ -1,0 +1,192 @@
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    const formulario = document.getElementById('arriendo-form');
+
+    if (!formulario) return;
+
+    const urlDatos = formulario.dataset.url;
+
+    const clienteSelect = document.getElementById('id_clientepredio');
+    const maquinariaSelect = document.getElementById('id_maquinaria');
+    const hectareasInput = document.getElementById('id_h_trabajadas');
+
+    const clienteInfo = document.getElementById('cliente-info');
+    const maquinariaInfo = document.getElementById('maquinaria-info');
+
+    const tarifaDisplay = document.getElementById('tarifa-display');
+    const hectareasDisplay = document.getElementById('hectareas-display');
+    const totalDisplay = document.getElementById('total-display');
+
+    let tarifaActual = 0;
+
+    // Formato de moneda chilena
+    const formatoPesos = valor =>
+        new Intl.NumberFormat('es-CL', {
+            style: 'currency',
+            currency: 'CLP',
+            maximumFractionDigits: 0
+        }).format(valor);
+
+
+    // Crear fichas informativas de forma segura
+    function crearDetalle(contenedor, campos) {
+
+        contenedor.replaceChildren();
+
+        const grid = document.createElement('div');
+        grid.className = 'detail-grid';
+
+        campos.forEach(([etiqueta, valor]) => {
+
+            const elemento = document.createElement('div');
+
+            const titulo = document.createElement('span');
+            titulo.textContent = etiqueta;
+
+            const contenido = document.createElement('strong');
+            contenido.textContent =
+                valor !== null && valor !== undefined && valor !== ''
+                    ? valor
+                    : 'No registrado';
+
+            elemento.append(titulo, contenido);
+            grid.appendChild(elemento);
+        });
+
+        contenedor.appendChild(grid);
+    }
+
+
+    // Mostrar mensaje cuando no hay selección
+    function mostrarMensaje(contenedor, mensaje) {
+
+        const parrafo = document.createElement('p');
+        parrafo.className = 'empty-info';
+        parrafo.textContent = mensaje;
+
+        contenedor.replaceChildren(parrafo);
+    }
+
+
+    // Obtener información de cliente y maquinaria
+    async function actualizarDatos() {
+
+        const parametros = new URLSearchParams();
+
+        if (clienteSelect.value) {
+            parametros.append('cliente', clienteSelect.value);
+        }
+
+        if (maquinariaSelect.value) {
+            parametros.append('maquinaria', maquinariaSelect.value);
+        }
+
+        try {
+
+            const respuesta = await fetch(
+                `${urlDatos}?${parametros.toString()}`
+            );
+
+            if (!respuesta.ok) {
+                throw new Error('No se pudieron obtener los datos.');
+            }
+
+            const datos = await respuesta.json();
+
+
+            // Información del cliente
+            if (datos.cliente) {
+
+                const c = datos.cliente;
+
+                crearDetalle(clienteInfo, [
+                    ['Nombre completo', `${c.nombre} ${c.apellido}`],
+                    ['Teléfono', c.telefono],
+                    ['Correo', c.correo],
+                    ['Dirección del predio', c.direccion]
+                ]);
+
+            } else {
+
+                mostrarMensaje(
+                    clienteInfo,
+                    'Selecciona un cliente para visualizar sus datos.'
+                );
+            }
+
+
+            // Información de maquinaria
+            if (datos.maquinaria) {
+
+                const m = datos.maquinaria;
+
+                tarifaActual = Number(m.tarifa) || 0;
+
+                crearDetalle(maquinariaInfo, [
+                    ['Nombre del equipo', m.nombre],
+                    ['Patente', m.patente],
+                    ['Tipo de maquinaria', m.tipo],
+                    ['Estado', m.estado]
+                ]);
+
+            } else {
+
+                tarifaActual = 0;
+
+                mostrarMensaje(
+                    maquinariaInfo,
+                    'Selecciona una maquinaria para visualizar sus características.'
+                );
+            }
+
+            actualizarTotal();
+
+        } catch (error) {
+
+            console.error('Error al cargar información:', error);
+
+            mostrarMensaje(
+                clienteInfo,
+                'No fue posible cargar la información del cliente.'
+            );
+
+            mostrarMensaje(
+                maquinariaInfo,
+                'No fue posible cargar la información de la maquinaria.'
+            );
+
+            tarifaActual = 0;
+            actualizarTotal();
+        }
+    }
+
+
+    // Calcular el total del arriendo
+    function actualizarTotal() {
+
+        const hectareas = Number(hectareasInput.value) || 0;
+
+        const total = tarifaActual * hectareas;
+
+        tarifaDisplay.textContent = formatoPesos(tarifaActual);
+
+        hectareasDisplay.textContent =
+            hectareas.toLocaleString('es-CL');
+
+        totalDisplay.textContent = formatoPesos(total);
+    }
+
+
+    // Eventos de selección y escritura
+    clienteSelect.addEventListener('change', actualizarDatos);
+
+    maquinariaSelect.addEventListener('change', actualizarDatos);
+
+    hectareasInput.addEventListener('input', actualizarTotal);
+
+
+    // Cargar información inicial
+    actualizarDatos();
+
+});

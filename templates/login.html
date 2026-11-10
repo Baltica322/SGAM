@@ -1,0 +1,226 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Fundo San Carlos | Gestión de Maquinaria</title>
+
+    <link rel="stylesheet" href="{% static 'diseñologin.css' %}">
+</head>
+
+<body>
+
+<div class="login-container">
+
+    <!-- PANEL IZQUIERDO -->
+    <section class="left-panel">
+
+        <div class="brand">
+            <div class="brand-logo">🌿</div>
+
+            <div class="brand-text">
+                <h2>Fundo San Carlos</h2>
+                <span>GESTIÓN DE MAQUINARIA</span>
+            </div>
+        </div>
+
+        <div class="hero-content">
+
+            <div class="location">
+                <span class="location-dot"></span>
+                LA UNIÓN · REGIÓN DE LOS RÍOS
+            </div>
+
+            <h1>El campo<br>en buenas manos.</h1>
+
+            <p>
+                Organiza tus reservas, controla tus servicios
+                y mantén tus cobros al día.
+                Todo desde un solo lugar.
+            </p>
+
+            <div class="hero-features">
+                <div class="feature">
+                    <span>✓</span>
+                    Reservas organizadas
+                </div>
+
+                <div class="feature">
+                    <span>✓</span>
+                    Control de servicios
+                </div>
+
+                <div class="feature">
+                    <span>✓</span>
+                    Seguimiento de pagos
+                </div>
+            </div>
+
+        </div>
+
+        <div class="left-footer">
+            <span>FUNDO SAN CARLOS</span>
+            <span>SISTEMA DE GESTIÓN AGRÍCOLA</span>
+        </div>
+
+    </section>
+
+
+    <!-- PANEL DERECHO -->
+    <section class="right-panel">
+
+        <div class="secure-label">
+            <span class="secure-icon">🔒</span>
+            Acceso privado al sistema
+        </div>
+
+        <div class="form-wrapper">
+
+            <div class="welcome-section">
+                <div class="welcome-tag">BIENVENIDO</div>
+
+                <h1>Iniciar sesión</h1>
+
+                <p>
+                    Ingresa tus credenciales para acceder
+                    a la gestión de maquinaria.
+                </p>
+            </div>
+
+
+            <!-- FORMULARIO DJANGO -->
+            <form method="POST" action="{% url 'login' %}" class="login-form">
+
+                {% csrf_token %}
+
+                {% if form.errors %}
+                    <div class="error-message">
+                        Usuario o contraseña incorrectos.
+                        Inténtalo nuevamente.
+                    </div>
+                {% endif %}
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="error-message">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <div class="form-group">
+
+                    <label for="username">
+                        Usuario
+                    </label>
+
+                    <div class="input-wrapper">
+                        <span class="input-icon">👤</span>
+
+                        <input
+                            type="text"
+                            id="username"
+                            name="username"
+                            placeholder="Ingresa tu usuario"
+                            autocomplete="username"
+                            required
+                        >
+                    </div>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="password">
+                        Contraseña
+                    </label>
+
+                    <div class="input-wrapper">
+                        <span class="input-icon">🔑</span>
+
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Ingresa tu contraseña"
+                            autocomplete="current-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="toggle-password"
+                            id="togglePassword"
+                            aria-label="Mostrar contraseña"
+                        >
+                            👁
+                        </button>
+                    </div>
+
+                </div>
+
+                <div class="form-options">
+                    <span class="help-text">
+                        ¿Problemas para ingresar?
+                    </span>
+                </div>
+
+                <button type="submit" class="submit-btn">
+
+                    <span>Ingresar al sistema</span>
+
+                    <span class="button-arrow">→</span>
+
+                </button>
+
+            </form>
+
+            <div class="login-info">
+
+                <div class="info-icon">ℹ</div>
+
+                <p>
+                    Este sistema es de uso exclusivo del personal
+                    autorizado del Fundo San Carlos.
+                </p>
+
+            </div>
+
+
+        <footer class="right-footer">
+
+            <span>© 2026 Fundo San Carlos</span>
+
+            <span>Gestión agrícola</span>
+
+        </footer>
+
+    </section>
+
+</div>
+
+
+<script>
+    const togglePassword = document.getElementById("togglePassword");
+    const passwordInput = document.getElementById("password");
+
+    togglePassword.addEventListener("click", function () {
+
+        const isPassword = passwordInput.type === "password";
+
+        passwordInput.type = isPassword ? "text" : "password";
+
+        togglePassword.textContent = isPassword ? "🙈" : "👁";
+
+        togglePassword.setAttribute(
+            "aria-label",
+            isPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+        );
+
+    });
+</script>
+
+</body>
+</html>

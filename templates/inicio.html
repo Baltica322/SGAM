@@ -1,0 +1,327 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Fundo San Carlos - Panel Principal</title>
+    
+    <link rel="stylesheet" href="{% static 'diseñoinicio.css' %}">
+</head>
+<body>
+
+<div class="app-layout">
+
+    <!-- Menú lateral -->
+    <aside class="sidebar">
+
+        <div>
+            <div class="sidebar-header">
+                <div class="logo-box">🌿</div>
+
+                <div>
+                    <div class="brand-title">Fundo San Carlos</div>
+                    <div class="brand-subtitle">GESTIÓN DE MAQUINARIA</div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+
+                <a href="{% url 'inicio' %}" class="nav-item active">
+                    <span class="nav-icon">📊</span>
+                    <span>Panel principal</span>
+                </a>
+
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">🚜</span>
+                    <span>Maquinarias</span>
+                </a>
+
+                <a href="{% url 'crear_arriendo' %}" class="nav-item">
+                    <span class="nav-icon">➕</span>
+                    <span>Nuevo Arriendo</span>
+                </a>
+
+                <a href="#" class="nav-item">
+                    <span class="nav-icon">📈</span>
+                    <span>Reportes y pagos</span>
+                </a>
+
+            </nav>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="footer-season">TEMPORADA 2026 / 27</div>
+            <div class="footer-location">Fundo San Carlos · Chile</div>
+
+            <div class="footer-status">
+                <span class="status-check">✓</span>
+                Sistema operativo
+            </div>
+        </div>
+
+    </aside>
+
+    <!-- Contenido principal -->
+    <main class="main-content">
+
+        <!-- Barra superior -->
+        <header class="top-header">
+
+            <div class="breadcrumb">
+                Gestión de arriendos /
+                <strong>Panel principal</strong>
+            </div>
+
+            <div class="user-profile">
+
+                <div class="user-info">
+                    <span class="user-name">
+                        {{ request.user.username }}
+                    </span>
+
+                    <span class="user-role">
+                        Usuario del sistema
+                    </span>
+                </div>
+
+                <div class="avatar-circle">
+                    {{ request.user.username|first|upper }}
+                </div>
+
+                <!-- Cerrar sesión -->
+                <form method="POST" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-btn">
+                        Cerrar sesión
+                    </button>
+                </form>
+
+            </div>
+
+        </header>
+
+        <!-- Área de trabajo -->
+        <div class="workspace">
+
+            <!-- Título -->
+            <div class="page-title-section">
+                <h1 class="page-title">Panel principal</h1>
+
+                <div class="page-timestamp">
+                    Resumen general de la operación
+                </div>
+            </div>
+
+            <!-- Saludo -->
+            <div class="greeting-banner">
+
+                <div class="greeting-avatar">
+                    {{ request.user.username|first|upper }}
+                </div>
+
+                <div class="greeting-text">
+                    <h2>Buen día, {{ request.user.username }}</h2>
+                    <p>Así está la operación de tu campo.</p>
+                </div>
+
+                <div class="connection-pill">
+                    <span class="dot-online"></span>
+                    Sesión activa
+                </div>
+
+            </div>
+
+            <!-- Alertas de pago -->
+            <div class="alert-box">
+
+                <div class="alert-header">
+
+                    <div class="alert-title-group">
+                        <span class="alert-icon">⚠️</span>
+
+                        <div>
+                            <h3 class="alert-title">
+                                Alertas de impago
+                            </h3>
+
+                            <p class="alert-subtitle">
+                                Datos de demostración
+                            </p>
+                        </div>
+                    </div>
+
+                    <a href="#" class="alert-link">
+                        Ver reportes →
+                    </a>
+
+                </div>
+
+                <div class="alert-cards-grid">
+
+                    <div class="debt-card">
+                        <div class="debt-info">
+                            <h4>Agrícola El Roble</h4>
+                            <p>John Deere 6130M · LXBR-42</p>
+                            <span class="debt-days">
+                                Ejemplo de pago vencido
+                            </span>
+                        </div>
+
+                        <div class="debt-amount">
+                            $900.000
+                        </div>
+                    </div>
+
+                    <div class="debt-card">
+                        <div class="debt-info">
+                            <h4>Fundo Las Palmas</h4>
+                            <p>John Deere S660 · GVTR-18</p>
+                            <span class="debt-days">
+                                Ejemplo de pago vencido
+                            </span>
+                        </div>
+
+                        <div class="debt-amount">
+                            $1.020.000
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Indicadores -->
+            <div class="metrics-grid">
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">
+                            Maquinarias disponibles
+                        </span>
+
+                        <div class="metric-icon-bg green">✓</div>
+                    </div>
+
+                    <div class="metric-number">02</div>
+                    <div class="metric-footer">Listas para asignar</div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">En faena</span>
+
+                        <div class="metric-icon-bg orange">🚜</div>
+                    </div>
+
+                    <div class="metric-number">01</div>
+                    <div class="metric-footer">Servicio activo</div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">En mantención</span>
+
+                        <div class="metric-icon-bg gray">🔧</div>
+                    </div>
+
+                    <div class="metric-number">01</div>
+                    <div class="metric-footer">En revisión de taller</div>
+                </div>
+
+            </div>
+
+            <!-- Información operacional -->
+            <div class="operations-grid">
+
+                <!-- Maquinaria en terreno -->
+                <div class="op-section">
+
+                    <div class="op-section-header">
+                        <h3>En terreno</h3>
+                        <span class="badge-active">• 1 activa</span>
+                    </div>
+
+                    <div class="card-detail">
+
+                        <div class="card-item-header">
+
+                            <div class="item-icon orange-bg">🚜</div>
+
+                            <div class="item-titles">
+                                <h4>New Holland T7.210</h4>
+                                <p>KDPF-63 · Tractor</p>
+                            </div>
+
+                        </div>
+
+                        <div class="card-item-body">
+                            <h5>Viña Los Aromos</h5>
+
+                            <p class="item-meta">
+                                Sector Ninquihue · 30 ha programadas
+                            </p>
+
+                            <div class="item-date">
+                                📅 19 – 21 oct 2026
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Próximas acciones -->
+                <div class="op-section">
+
+                    <div class="op-section-header">
+                        <h3>Próximas acciones</h3>
+                    </div>
+
+                    <div class="card-actions-container">
+
+                        <div class="action-row">
+
+                            <div class="action-icon">🔧</div>
+
+                            <div class="action-content">
+                                <h4>Revisión de John Deere S660</h4>
+                                <p>Taller · Retorno estimado: 22 oct</p>
+                            </div>
+
+                        </div>
+
+                        <div class="action-row">
+
+                            <div class="action-icon">💳</div>
+
+                            <div class="action-content">
+                                <h4>Pago próximo a vencer</h4>
+                                <p>
+                                    Agrícola Santa Elena · $900.000
+                                </p>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+<!-- Botón flotante -->
+<a href="{% url 'crear_arriendo' %}" class="floating-cta-btn">
+    <span>+</span> Nuevo Arriendo
+</a>
+
+</body>
+</html>
