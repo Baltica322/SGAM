@@ -273,3 +273,61 @@ class CrearMaquinariaForm(forms.ModelForm):
             patente = patente.strip().upper()
 
         return patente
+
+
+
+class ClientePredioForm(forms.ModelForm):
+
+    class Meta:
+        model = ClientePredio
+
+        fields = [
+            'nombre',
+            'apellido',
+            'correo',
+            'telefono',
+            'direccion_predio'
+        ]
+
+        labels = {
+            'nombre': 'Nombre',
+            'apellido': 'Apellido',
+            'correo': 'Correo electrónico',
+            'telefono': 'Teléfono',
+            'direccion_predio': 'Dirección del predio'
+        }
+
+        widgets = {
+            'nombre': forms.TextInput(attrs={
+                'placeholder': 'Ej: Juan',
+                'autocomplete': 'given-name'
+            }),
+            'apellido': forms.TextInput(attrs={
+                'placeholder': 'Ej: Pérez',
+                'autocomplete': 'family-name'
+            }),
+            'correo': forms.EmailInput(attrs={
+                'placeholder': 'Ej: cliente@correo.cl',
+                'autocomplete': 'email'
+            }),
+            'telefono': forms.TextInput(attrs={
+                'placeholder': 'Ej: +56912345678',
+                'autocomplete': 'tel'
+            }),
+            'direccion_predio': forms.TextInput(attrs={
+                'placeholder': 'Ej: Ruta U-400, km 12'
+            })
+        }
+
+    def clean_correo(self):
+        return self.cleaned_data['correo'].strip().lower()
+
+    def clean_telefono(self):
+        telefono = self.cleaned_data['telefono'].strip()
+
+        if not telefono.lstrip('+').isdigit():
+            raise forms.ValidationError(
+                'Ingresa un teléfono válido, utilizando solo números y el signo + opcional.'
+            )
+
+        return telefono

@@ -1,0 +1,514 @@
+
+/* =====================================
+   SGAM - CLIENTES Y PREDIOS
+   ===================================== */
+
+.clientes-workspace {
+    width: 100%;
+}
+
+.clientes-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.clientes-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #64786c;
+}
+
+.clientes-heading h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: #17382b;
+    margin: 6px 0 8px;
+}
+
+.clientes-heading p {
+    font-size: 13px;
+    color: #7b8e83;
+    margin: 0;
+}
+
+.clientes-btn-primary {
+    background: #2b6046;
+    color: #ffffff;
+    border: none;
+    border-radius: 9px;
+    padding: 12px 18px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.clientes-btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* INDICADORES */
+
+.clientes-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.clientes-stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 185px;
+    padding: 16px 20px;
+    border: 1px solid #dce5df;
+    border-radius: 11px;
+    background: #ffffff;
+}
+
+.clientes-stat-card span {
+    color: #64786c;
+    font-size: 12px;
+}
+
+.clientes-stat-card strong {
+    color: #17382b;
+    font-size: 23px;
+}
+
+/* BUSCADOR */
+
+.clientes-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.clientes-filters input {
+    flex: 1 1 300px;
+    max-width: 440px;
+    min-width: 0;
+    height: 43px;
+    padding: 0 15px;
+    border: 1px solid #dce5df;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #17382b;
+    font-size: 13px;
+    outline: none;
+}
+
+.clientes-filters input:focus {
+    border-color: #2b6046;
+}
+
+.clientes-btn-filter,
+.clientes-btn-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 43px;
+    padding: 0 18px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.clientes-btn-filter {
+    background: #2b6046;
+    border: 1px solid #2b6046;
+    color: white;
+}
+
+.clientes-btn-clear {
+    background: white;
+    border: 1px solid #dce5df;
+    color: #476456;
+}
+
+/* TABLA */
+
+.clientes-table-card {
+    background: white;
+    border: 1px solid #dce5df;
+    border-radius: 13px;
+    overflow: hidden;
+}
+
+.clientes-table-header {
+    padding: 22px;
+    border-bottom: 1px solid #e6eee8;
+}
+
+.clientes-table-header h2 {
+    font-size: 16px;
+    color: #17382b;
+    margin: 0 0 6px;
+}
+
+.clientes-table-header p {
+    font-size: 12px;
+    color: #7b8e83;
+    margin: 0;
+}
+
+.clientes-table-scroll {
+    overflow-x: auto;
+}
+
+.clientes-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.clientes-table th {
+    padding: 15px 18px;
+    background: #f7faf8;
+    color: #64786c;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.clientes-table td {
+    padding: 17px 18px;
+    border-top: 1px solid #edf1ed;
+    color: #425c4c;
+    font-size: 12px;
+}
+
+.clientes-table td strong {
+    color: #17382b;
+}
+
+.clientes-table tbody tr:hover {
+    background: #f8fbf9;
+}
+
+.clientes-pending {
+    color: #8fa99b;
+    font-size: 11px;
+}
+
+.clientes-empty {
+    padding: 35px !important;
+    text-align: center;
+    color: #7b8e83 !important;
+}
+
+@media (max-width: 768px) {
+    .clientes-heading h1 {
+        font-size: 23px;
+    }
+
+    .clientes-filters input {
+        max-width: none;
+    }
+
+    .clientes-stat-card {
+        flex: 1;
+    }
+}
+
+
+
+/* =====================================
+   SGAM - CRUD CLIENTES Y PREDIOS
+   ===================================== */
+
+a.clientes-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    min-height: 43px;
+}
+
+a.clientes-btn-primary:hover {
+    background: #214c37;
+    color: #ffffff;
+}
+
+/* FORMULARIO */
+
+.cliente-form-card {
+    background: #ffffff;
+    border: 1px solid #dce5df;
+    border-radius: 13px;
+    padding: 28px;
+    max-width: 900px;
+}
+
+.cliente-form-section + .cliente-form-section {
+    border-top: 1px solid #e6eee8;
+    margin-top: 28px;
+    padding-top: 26px;
+}
+
+.cliente-form-section h2 {
+    color: #17382b;
+    font-size: 16px;
+    margin: 0 0 22px;
+}
+
+.cliente-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.cliente-form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.cliente-form-field label {
+    color: #425c4c;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.cliente-form-field input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 13px;
+    background: #ffffff;
+    border: 1px solid #dce5df;
+    border-radius: 9px;
+    font-size: 13px;
+    color: #17382b;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.cliente-form-field input:focus {
+    border-color: #2b6046;
+    box-shadow: 0 0 0 3px rgba(43, 96, 70, 0.10);
+}
+
+.cliente-form-field input::placeholder {
+    color: #a1afa6;
+}
+
+.cliente-form-field .errorlist,
+.cliente-form-errors .errorlist {
+    margin: 0;
+    padding-left: 18px;
+    color: #b42318;
+    font-size: 12px;
+}
+
+.cliente-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    border-top: 1px solid #e6eee8;
+    margin-top: 28px;
+    padding-top: 24px;
+}
+
+/* ACCIONES EN TABLA */
+
+.clientes-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.cliente-delete-form {
+    margin: 0;
+}
+
+.cliente-btn-edit,
+.cliente-btn-delete {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+/* BOTÓN EDITAR - AZUL */
+.cliente-btn-edit {
+    color: #2563eb;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+}
+
+.cliente-btn-edit:hover {
+    color: #1d4ed8;
+    background: #dbeafe;
+    border-color: #93c5fd;
+}
+
+/* BOTÓN ELIMINAR - ROJO */
+.cliente-btn-delete {
+    color: #dc2626;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+}
+
+.cliente-btn-delete:hover {
+    color: #b91c1c;
+    background: #fee2e2;
+    border-color: #fca5a5;
+}
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+    .cliente-form-card {
+        padding: 20px;
+    }
+
+    .cliente-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .cliente-form-actions {
+        justify-content: stretch;
+    }
+}
+
+.cliente-alert {
+    padding: 13px 16px;
+    margin-bottom: 20px;
+    border-radius: 9px;
+    background: #e8f6ed;
+    color: #166534;
+    font-size: 13px;
+    border: 1px solid #cce8d5;
+}
+
+.cliente-alert-error {
+    background: #fff0ee;
+    color: #b42318;
+    border-color: #f5d1cc;
+}
+
+
+/* =====================================
+   MODAL ELIMINAR CLIENTE - SGAM
+   ===================================== */
+
+.cliente-modal-overlay[hidden] {
+    display: none;
+}
+
+.cliente-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 20, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 20px;
+}
+
+.cliente-modal {
+    width: 100%;
+    max-width: 420px;
+    padding: 32px;
+    border-radius: 15px;
+    background: #ffffff;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+    box-sizing: border-box;
+}
+
+.cliente-modal-icon {
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fee2e2;
+    color: #dc2626;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.cliente-modal h2 {
+    margin: 0 0 12px;
+    font-size: 21px;
+    font-weight: 700;
+    color: #17382b;
+}
+
+.cliente-modal p {
+    margin: 0 0 10px;
+    color: #64786c;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.cliente-modal p strong {
+    color: #17382b;
+}
+
+.cliente-modal-warning {
+    color: #dc2626 !important;
+    font-size: 12px !important;
+}
+
+.cliente-modal-actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 26px;
+}
+
+.cliente-modal-actions form {
+    margin: 0;
+}
+
+.cliente-modal-cancel,
+.cliente-modal-confirm {
+    min-height: 42px;
+    padding: 0 20px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.cliente-modal-cancel {
+    background: #f3f5f4;
+    border: 1px solid #dce5df;
+    color: #425c4c;
+}
+
+.cliente-modal-cancel:hover {
+    background: #e5eae7;
+}
+
+.cliente-modal-confirm {
+    background: #dc2626;
+    border: 1px solid #dc2626;
+    color: #ffffff;
+}
+
+.cliente-modal-confirm:hover {
+    background: #b91c1c;
+}

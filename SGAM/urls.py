@@ -38,12 +38,22 @@ urlpatterns = [
         views.eliminar_arriendo,
         name='eliminar_arriendo'
     ),
+
+    # Listado de arriendos
+    path(
+        'datos-arriendo/',
+        views.datos_arriendo,
+        name='datos_arriendo'
+    ),
+
+    # Calendario de arriendos
     path(
     'arriendos/calendario/',
     views.calendario_arriendos,
     name='calendario_arriendos'
     ),
 
+    # Eventos del calendario
     path(
         'arriendos/eventos/',
         views.eventos_arriendos,
@@ -76,11 +86,39 @@ urlpatterns = [
         name='cambiar_estado_maquina'
     ),
 
+    path('clientes/',
+        views.clientes,
+        name='clientes'
+    ),
 
     path(
-        'datos-arriendo/',
-        views.datos_arriendo,
-        name='datos_arriendo'
+    'clientes/registrar/',
+    views.registrar_cliente,
+    name='registrar_cliente'
+    ),
+
+    path(
+        'clientes/<int:cliente_id>/editar/',
+        views.editar_cliente,
+        name='editar_cliente'
+    ),
+
+    path(
+        'clientes/<int:cliente_id>/eliminar/',
+        views.eliminar_cliente,
+        name='eliminar_cliente'
+    ),
+
+    path(
+    'reportes-pagos/',
+    views.reportes_pagos,
+    name='reportes_pagos'
+    ),
+
+    path(
+    'reportes-pagos/<int:arriendo_id>/registrar/',
+    views.registrar_pago,
+    name='registrar_pago'
     ),
 
     # Cerrar sesión

@@ -54,16 +54,18 @@
                     ADMINISTRACIÓN Y CONSULTAS
                 </div>
 
-                <a href="#" class="nav-item">
-                    <span class="nav-icon">▥</span>
-                    <span>Reportes y pagos</span>
+                <a href="{% url 'reportes_pagos' %}"
+                    class="nav-item {% if request.resolver_match.url_name == 'reportes_pagos' %}active{% endif %}"
+                    {% if request.resolver_match.url_name == 'reportes_pagos' %}aria-current="page"{% endif %}>
+                        <span class="nav-icon">▤</span>
+                        <span>Reportes y pagos</span>
                 </a>
-
-                <a href="#" class="nav-item">
-                    <span class="nav-icon">♙</span>
-                    <span>Clientes y predios</span>
+                <a href="{% url 'clientes' %}"
+                    class="nav-item {% if request.resolver_match.url_name == 'clientes' or request.resolver_match.url_name == 'registrar_cliente' or request.resolver_match.url_name == 'editar_cliente' %}active{% endif %}"
+                    {% if request.resolver_match.url_name == 'clientes' or request.resolver_match.url_name == 'registrar_cliente' or request.resolver_match.url_name == 'editar_cliente' %}aria-current="page"{% endif %}>
+                        <span class="nav-icon">♙</span>
+                        <span>Clientes y predios</span>
                 </a>
-
                 <a href="#" class="nav-item">
                     <span class="nav-icon">⚙</span>
                     <span>Configuración</span>

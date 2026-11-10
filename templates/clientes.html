@@ -1,0 +1,252 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Clientes y predios | SGAM</title>
+
+    <link rel="stylesheet" href="{% static 'inicio.css' %}">
+    <link rel="stylesheet" href="{% static 'clientes.css' %}">
+</head>
+
+<body>
+<div class="app-layout">
+
+    {% include 'sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="top-header">
+            <div class="breadcrumb">
+                Administración y consultas /
+                <strong>Clientes y predios</strong>
+            </div>
+
+            <div class="user-profile">
+                <div class="user-info">
+                    <span class="user-name">
+                        {{ request.user.username }}
+                    </span>
+                    <span class="user-role">Usuario del sistema</span>
+                </div>
+
+                <div class="avatar-circle">
+                    {{ request.user.username|first|upper }}
+                </div>
+
+                <form method="POST" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-btn">
+                        Cerrar sesión
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <div class="workspace">
+            <div class="clientes-workspace">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="cliente-alert {% if message.tags == 'error' %}cliente-alert-error{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+                <div class="clientes-heading">
+                    <div>
+                        <div class="clientes-eyebrow">
+                            ADMINISTRACIÓN Y CONSULTAS
+                        </div>
+
+                        <h1>Clientes y predios</h1>
+
+                        <p>
+                            Administra la información de los clientes
+                            y sus predios registrados.
+                        </p>
+                    </div>
+
+                    <a href="{% url 'registrar_cliente' %}"
+                        class="clientes-btn-primary">
+                        + Nuevo cliente
+                    </a>
+                </div>
+
+                <div class="clientes-stats">
+                    <div class="clientes-stat-card">
+                        <span>Clientes registrados</span>
+                        <strong>{{ total_clientes }}</strong>
+                    </div>
+
+                    <div class="clientes-stat-card">
+                        <span>Resultados de búsqueda</span>
+                        <strong>{{ total_filtrados }}</strong>
+                    </div>
+                </div>
+
+                <form method="GET"
+                      action="{% url 'clientes' %}"
+                      class="clientes-filters">
+
+                    <input type="search"
+                           name="buscar"
+                           value="{{ busqueda }}"
+                           placeholder="Buscar nombre, teléfono o predio...">
+
+                    <button type="submit" class="clientes-btn-filter">
+                        Buscar
+                    </button>
+
+                    <a href="{% url 'clientes' %}"
+                       class="clientes-btn-clear">
+                        Limpiar
+                    </a>
+                </form>
+
+                <div class="clientes-table-card">
+                    <div class="clientes-table-header">
+                        <div>
+                            <h2>Registro de clientes</h2>
+                            <p>
+                                Información de contacto y ubicación de predios.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="clientes-table-scroll">
+                        <table class="clientes-table">
+                            <thead>
+                                <tr>
+                                    <th>CLIENTE</th>
+                                    <th>TELÉFONO</th>
+                                    <th>CORREO</th>
+                                    <th>DIRECCIÓN DEL PREDIO</th>
+                                    <th>ACCIONES</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for cliente in clientes %}
+                                <tr>
+                                    <td>
+                                        <strong>
+                                            {{ cliente.nombre }}
+                                            {{ cliente.apellido }}
+                                        </strong>
+                                    </td>
+
+                                    <td>{{ cliente.telefono }}</td>
+
+                                    <td>{{ cliente.correo }}</td>
+
+                                    <td>{{ cliente.direccion_predio }}</td>          
+                                <td>
+                                    <div class="clientes-actions">
+
+                                        <a href="{% url 'editar_cliente' cliente.pk %}"
+                                        class="cliente-btn-edit">
+                                            Editar
+                                        </a>
+                                        <button type="button"
+                                                class="cliente-btn-delete"
+                                                data-delete-url="{% url 'eliminar_cliente' cliente.pk %}"
+                                                data-cliente="{{ cliente.nombre }} {{ cliente.apellido }}"
+                                                onclick="abrirModalEliminar(this)">
+                                            Eliminar
+                                        </button>
+                                    </div>
+                                </td>
+                                </tr>
+
+                                {% empty %}
+                                <tr>
+                                    <td colspan="5" class="clientes-empty">
+                                        No se encontraron clientes registrados.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- MODAL CONFIRMAR ELIMINACIÓN -->
+<div id="modalEliminar" class="cliente-modal-overlay" hidden>
+
+    <div class="cliente-modal">
+
+        <div class="cliente-modal-icon">
+            !
+        </div>
+
+        <h2>¿Eliminar cliente?</h2>
+
+        <p>
+            ¿Estás seguro de que deseas eliminar a
+            <strong id="nombreClienteEliminar"></strong>?
+        </p>
+
+        <p class="cliente-modal-warning">
+            Esta acción no se puede deshacer.
+        </p>
+
+        <div class="cliente-modal-actions">
+
+            <button type="button"
+                    class="cliente-modal-cancel"
+                    onclick="cerrarModalEliminar()">
+                Cancelar
+            </button>
+
+            <form id="formEliminarCliente" method="POST">
+                {% csrf_token %}
+
+                <button type="submit"
+                        class="cliente-modal-confirm">
+                    Sí, eliminar
+                </button>
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+<script>
+    const modalEliminar = document.getElementById('modalEliminar');
+    const formEliminarCliente = document.getElementById('formEliminarCliente');
+    const nombreClienteEliminar = document.getElementById('nombreClienteEliminar');
+
+    function abrirModalEliminar(boton) {
+        formEliminarCliente.action = boton.dataset.deleteUrl;
+        nombreClienteEliminar.textContent = boton.dataset.cliente;
+
+        modalEliminar.hidden = false;
+    }
+
+    function cerrarModalEliminar() {
+        modalEliminar.hidden = true;
+    }
+
+    modalEliminar.addEventListener('click', function(evento) {
+        if (evento.target === modalEliminar) {
+            cerrarModalEliminar();
+        }
+    });
+
+    document.addEventListener('keydown', function(evento) {
+        if (evento.key === 'Escape') {
+            cerrarModalEliminar();
+        }
+    });
+</script>
+</body>
+</html>

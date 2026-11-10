@@ -1,0 +1,175 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        {% if modo == 'editar' %}Editar cliente{% else %}Registrar cliente{% endif %} | SGAM
+    </title>
+
+    <link rel="stylesheet" href="{% static 'inicio.css' %}">
+    <link rel="stylesheet" href="{% static 'clientes.css' %}">
+</head>
+
+<body>
+<div class="app-layout">
+
+    {% include 'sidebar.html' %}
+
+    <main class="main-content">
+
+        <header class="top-header">
+            <div class="breadcrumb">
+                Administración y consultas /
+                <a href="{% url 'clientes' %}">Clientes y predios</a> /
+                <strong>
+                    {% if modo == 'editar' %}Editar{% else %}Registrar{% endif %}
+                </strong>
+            </div>
+
+            <div class="user-profile">
+                <div class="user-info">
+                    <span class="user-name">
+                        {{ request.user.username }}
+                    </span>
+                    <span class="user-role">Usuario del sistema</span>
+                </div>
+
+                <div class="avatar-circle">
+                    {{ request.user.username|first|upper }}
+                </div>
+
+                <form method="POST" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-btn">
+                        Cerrar sesión
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <div class="workspace">
+            <div class="clientes-workspace">
+
+                <div class="clientes-heading">
+                    <div>
+                        <div class="clientes-eyebrow">
+                            ADMINISTRACIÓN Y CONSULTAS
+                        </div>
+
+                        <h1>
+                            {% if modo == 'editar' %}
+                                Editar cliente
+                            {% else %}
+                                Registrar nuevo cliente
+                            {% endif %}
+                        </h1>
+
+                        <p>
+                            {% if modo == 'editar' %}
+                                Actualiza la información del cliente y su predio.
+                            {% else %}
+                                Completa los datos del cliente y su predio asociado.
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <a href="{% url 'clientes' %}"
+                       class="clientes-btn-clear">
+                        Volver al listado
+                    </a>
+                </div>
+
+                <div class="cliente-form-card">
+
+                    <form method="POST" class="cliente-form">
+                        {% csrf_token %}
+
+                        {% if form.non_field_errors %}
+                        <div class="cliente-form-errors">
+                            {{ form.non_field_errors }}
+                        </div>
+                        {% endif %}
+
+                        <div class="cliente-form-section">
+                            <h2>01. Información del cliente</h2>
+
+                            <div class="cliente-form-grid">
+
+                                <div class="cliente-form-field">
+                                    <label for="{{ form.nombre.id_for_label }}">
+                                        {{ form.nombre.label }}
+                                    </label>
+                                    {{ form.nombre }}
+                                    {{ form.nombre.errors }}
+                                </div>
+
+                                <div class="cliente-form-field">
+                                    <label for="{{ form.apellido.id_for_label }}">
+                                        {{ form.apellido.label }}
+                                    </label>
+                                    {{ form.apellido }}
+                                    {{ form.apellido.errors }}
+                                </div>
+
+                                <div class="cliente-form-field">
+                                    <label for="{{ form.correo.id_for_label }}">
+                                        {{ form.correo.label }}
+                                    </label>
+                                    {{ form.correo }}
+                                    {{ form.correo.errors }}
+                                </div>
+
+                                <div class="cliente-form-field">
+                                    <label for="{{ form.telefono.id_for_label }}">
+                                        {{ form.telefono.label }}
+                                    </label>
+                                    {{ form.telefono }}
+                                    {{ form.telefono.errors }}
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <div class="cliente-form-section">
+                            <h2>02. Información del predio</h2>
+
+                            <div class="cliente-form-field">
+                                <label for="{{ form.direccion_predio.id_for_label }}">
+                                    {{ form.direccion_predio.label }}
+                                </label>
+
+                                {{ form.direccion_predio }}
+                                {{ form.direccion_predio.errors }}
+                            </div>
+                        </div>
+
+                        <div class="cliente-form-actions">
+                            <a href="{% url 'clientes' %}"
+                               class="clientes-btn-clear">
+                                Cancelar
+                            </a>
+
+                            <button type="submit"
+                                    class="clientes-btn-primary">
+                                {% if modo == 'editar' %}
+                                    Guardar cambios
+                                {% else %}
+                                    Registrar cliente
+                                {% endif %}
+                            </button>
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

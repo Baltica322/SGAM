@@ -117,3 +117,4 @@ class Servicio(models.Model):
     return (
         f"Servicio #{self.id_servicio} - Cliente: {self.id_clientepredio.nombre}"
     )
+

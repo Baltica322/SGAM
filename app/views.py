@@ -14,6 +14,9 @@ from django.db.models.deletion import RestrictedError
 from django.views.decorators.http import require_POST
 from django.utils.dateparse import parse_datetime
 
+from collections import defaultdict
+from decimal import Decimal
+
 from .models import (
     EstadoServicio,
     EstadoPago,
@@ -23,7 +26,7 @@ from .models import (
     Servicio,
     EstadoMaquina
 )
-from .forms import CrearArriendoForm, CrearMaquinariaForm
+from .forms import CrearArriendoForm, CrearMaquinariaForm, ClientePredioForm
 
 @login_required
 def inicio(request):
@@ -215,6 +218,48 @@ def eliminar_arriendo(request, arriendo_id):
 @login_required
 def calendario_arriendos(request):
     return render(request, 'calendario_arriendos.html')
+
+@login_required
+def datos_arriendo(request):
+
+    cliente_id = request.GET.get('cliente')
+    maquinaria_id = request.GET.get('maquinaria')
+
+    datos = {}
+
+    if cliente_id:
+        cliente = ClientePredio.objects.filter(
+            id_clientepredio=cliente_id
+        ).first()
+
+        if cliente:
+            datos['cliente'] = {
+                'nombre': cliente.nombre,
+                'apellido': cliente.apellido,
+                'correo': cliente.correo,
+                'telefono': cliente.telefono,
+                'direccion': cliente.direccion_predio,
+            }
+
+    if maquinaria_id:
+        maquinaria = Maquinaria.objects.filter(
+            id_maquinaria=maquinaria_id
+        ).select_related(
+            'id_tipomaquina',
+            'id_estadomaquina'
+        ).first()
+
+        if maquinaria:
+            datos['maquinaria'] = {
+                'nombre': maquinaria.nombre_equipo,
+                'patente': maquinaria.patente or 'No registrada',
+                'tipo': maquinaria.id_tipomaquina.nombre_tipo,
+                'estado': maquinaria.id_estadomaquina.nombre_estado,
+                'tarifa': maquinaria.tarifa_hectarea,
+                'habilitada': maquinaria.maquina_activa
+            }
+
+    return JsonResponse(datos)
 
 
 @login_required
@@ -500,43 +545,432 @@ def cambiar_estado_maquina(request, maquina_id):
     return redirect('maquinarias')
 
 @login_required
-def datos_arriendo(request):
+def clientes(request):
 
-    cliente_id = request.GET.get('cliente')
-    maquinaria_id = request.GET.get('maquinaria')
+    busqueda = request.GET.get('buscar', '').strip()
 
-    datos = {}
+    lista_clientes = ClientePredio.objects.all()
 
-    if cliente_id:
-        cliente = ClientePredio.objects.filter(
-            id_clientepredio=cliente_id
+    total_clientes = lista_clientes.count()
+
+    if busqueda:
+        lista_clientes = lista_clientes.filter(
+            Q(nombre__icontains=busqueda) |
+            Q(apellido__icontains=busqueda) |
+            Q(telefono__icontains=busqueda) |
+            Q(correo__icontains=busqueda) |
+            Q(direccion_predio__icontains=busqueda)
+        )
+
+    lista_clientes = lista_clientes.order_by('nombre', 'apellido')
+
+    return render(request, 'clientes.html', {
+        'clientes': lista_clientes,
+        'busqueda': busqueda,
+        'total_clientes': total_clientes,
+        'total_filtrados': lista_clientes.count()
+    })
+
+
+# ==========================================
+# REGISTRAR CLIENTE
+# ==========================================
+
+@login_required
+def registrar_cliente(request):
+
+    if request.method == 'POST':
+        form = ClientePredioForm(request.POST)
+
+        if form.is_valid():
+            form.save()
+
+            messages.success(
+                request,
+                'El cliente y su predio se registraron correctamente.'
+            )
+
+            return redirect('clientes')
+
+    else:
+        form = ClientePredioForm()
+
+    return render(request, 'form_cliente.html', {
+        'form': form,
+        'modo': 'registrar'
+    })
+
+
+# ==========================================
+# EDITAR CLIENTE
+# ==========================================
+
+@login_required
+def editar_cliente(request, cliente_id):
+
+    cliente = get_object_or_404(
+        ClientePredio,
+        pk=cliente_id
+    )
+
+    if request.method == 'POST':
+        form = ClientePredioForm(
+            request.POST,
+            instance=cliente
+        )
+
+        if form.is_valid():
+            form.save()
+
+            messages.success(
+                request,
+                'Los datos del cliente se actualizaron correctamente.'
+            )
+
+            return redirect('clientes')
+
+    else:
+        form = ClientePredioForm(instance=cliente)
+
+    return render(request, 'form_cliente.html', {
+        'form': form,
+        'cliente': cliente,
+        'modo': 'editar'
+    })
+
+
+# ==========================================
+# ELIMINAR CLIENTE
+# ==========================================
+
+@login_required
+@require_POST
+def eliminar_cliente(request, cliente_id):
+
+    cliente = get_object_or_404(
+        ClientePredio,
+        pk=cliente_id
+    )
+
+    # No eliminar clientes asociados a arriendos.
+    tiene_arriendos = Servicio.objects.filter(
+        id_clientepredio=cliente
+    ).exists()
+
+    if tiene_arriendos:
+        messages.error(
+            request,
+            'No se puede eliminar este cliente porque tiene arriendos registrados.'
+        )
+
+        return redirect('clientes')
+
+    try:
+        cliente.delete()
+
+        messages.success(
+            request,
+            'El cliente se eliminó correctamente.'
+        )
+
+    except RestrictedError:
+        messages.error(
+            request,
+            'No se puede eliminar el cliente porque está asociado a otros registros.'
+        )
+
+    return redirect('clientes')
+
+
+# ==========================================
+# REPORTES Y CONTROL DE PAGOS
+# ==========================================
+
+@login_required
+def reportes_pagos(request):
+
+    hoy = timezone.now()
+
+    arriendos = (
+        Servicio.objects
+        .select_related(
+            'id_clientepredio',
+            'id_maquinaria',
+            'id_estadopago',
+            'id_estadoServicio'
+        )
+        .order_by('-fecha_inicio')
+    )
+
+    total_facturado = 0
+    total_recaudado = 0
+    total_pendiente = 0
+    total_vencido = 0
+
+    cantidad_pagados = 0
+    cantidad_pendientes = 0
+    cantidad_vencidos = 0
+
+    registros = []
+
+    for arriendo in arriendos:
+
+        monto = arriendo.total_arriendo
+
+        estado_pago = (
+            arriendo.id_estadopago.nombre_estado
+            .strip()
+            .lower()
+        )
+
+        estado_servicio = (
+            arriendo.id_estadoServicio.nombre_estado
+            .strip()
+            .lower()
+        )
+
+        # No considerar arriendos cancelados
+        if estado_servicio == 'cancelado':
+            continue
+
+        pagado = estado_pago == 'pagado'
+
+        vencido = (
+            not pagado
+            and arriendo.fecha_vencimiento_pago is not None
+            and arriendo.fecha_vencimiento_pago < hoy
+        )
+
+        total_facturado += monto
+
+        if pagado:
+            total_recaudado += monto
+            cantidad_pagados += 1
+            estado_visual = 'Pagado'
+
+        elif vencido:
+            total_pendiente += monto
+            total_vencido += monto
+            cantidad_pendientes += 1
+            cantidad_vencidos += 1
+            estado_visual = 'Vencido'
+
+        else:
+            total_pendiente += monto
+            cantidad_pendientes += 1
+            estado_visual = 'Pendiente'
+
+        registros.append({
+            'id': arriendo.pk,
+            'cliente': str(arriendo.id_clientepredio),
+            'maquinaria': arriendo.id_maquinaria.nombre_equipo,
+            'fecha_inicio': arriendo.fecha_inicio,
+            'fecha_vencimiento': arriendo.fecha_vencimiento_pago,
+            'monto': monto,
+            'estado': estado_visual,
+            'pagado': pagado
+        })
+
+    # ==========================================
+    # REPORTES COMPARATIVOS
+    # ==========================================
+
+    reporte_maquinarias = defaultdict(lambda: {
+        'facturado': Decimal('0'),
+        'recaudado': Decimal('0'),
+        'pendiente': Decimal('0'),
+        'cantidad': 0
+    })
+
+    reporte_mensual = defaultdict(lambda: {
+        'facturado': Decimal('0'),
+        'recaudado': Decimal('0'),
+        'pendiente': Decimal('0'),
+        'cantidad': 0
+    })
+
+    for arriendo in arriendos:
+
+        estado_servicio = (
+            arriendo.id_estadoServicio.nombre_estado
+            .strip().lower()
+        )
+
+        if estado_servicio == 'cancelado':
+            continue
+
+        monto = Decimal(str(arriendo.total_arriendo))
+
+        pagado = (
+            arriendo.id_estadopago.nombre_estado
+            .strip().lower() == 'pagado'
+        )
+
+        # REPORTE POR MAQUINARIA
+        nombre_maquina = arriendo.id_maquinaria.nombre_equipo
+
+        datos_maquina = reporte_maquinarias[nombre_maquina]
+
+        datos_maquina['facturado'] += monto
+        datos_maquina['cantidad'] += 1
+
+        if pagado:
+            datos_maquina['recaudado'] += monto
+        else:
+            datos_maquina['pendiente'] += monto
+
+        # REPORTE POR MES DE INICIO DEL ARRIENDO
+        fecha = timezone.localtime(arriendo.fecha_inicio)
+
+        clave_mes = fecha.strftime('%Y-%m')
+
+        datos_mes = reporte_mensual[clave_mes]
+
+        datos_mes['facturado'] += monto
+        datos_mes['cantidad'] += 1
+
+        if pagado:
+            datos_mes['recaudado'] += monto
+        else:
+            datos_mes['pendiente'] += monto
+
+        # Ordenar maquinarias por facturación
+        datos_maquinarias = sorted(
+            [
+                {'maquinaria': nombre, **datos}
+                for nombre, datos in reporte_maquinarias.items()
+            ],
+            key=lambda item: item['facturado'],
+            reverse=True
+        )
+
+        # Ordenar meses cronológicamente
+        datos_mensuales = [
+            {
+                'mes': clave,
+                **reporte_mensual[clave]
+            }
+            for clave in sorted(reporte_mensual.keys())
+        ]
+
+        # Datos para gráficos JavaScript
+        grafico_maquinarias = [
+            {
+                'maquinaria': item['maquinaria'],
+                'facturado': float(item['facturado']),
+                'recaudado': float(item['recaudado'])
+            }
+            for item in datos_maquinarias
+        ]
+
+        grafico_mensual = [
+            {
+                'mes': item['mes'],
+                'facturado': float(item['facturado']),
+                'recaudado': float(item['recaudado'])
+            }
+            for item in datos_mensuales
+        ]
+
+
+    context = {
+        'total_facturado': total_facturado,
+        'total_recaudado': total_recaudado,
+        'total_pendiente': total_pendiente,
+        'total_vencido': total_vencido,
+        'cantidad_pagados': cantidad_pagados,
+        'cantidad_pendientes': cantidad_pendientes,
+        'cantidad_vencidos': cantidad_vencidos,
+        'registros': registros,
+        'datos_maquinarias': datos_maquinarias,
+        'datos_mensuales': datos_mensuales,
+        'grafico_maquinarias': grafico_maquinarias,
+        'grafico_mensual': grafico_mensual,
+    }
+
+    return render(
+        request,
+        'reportes_pagos.html',
+        context
+    )
+
+
+# ==========================================
+# REGISTRAR PAGO DE ARRIENDO
+# ==========================================
+
+@login_required
+@require_POST
+def registrar_pago(request, arriendo_id):
+
+    with transaction.atomic():
+
+        arriendo = get_object_or_404(
+            Servicio.objects.select_for_update().select_related(
+                'id_estadopago',
+                'id_estadoServicio'
+            ),
+            pk=arriendo_id
+        )
+
+        estado_servicio = (
+            arriendo.id_estadoServicio.nombre_estado
+            .strip()
+            .lower()
+        )
+
+        estado_pago_actual = (
+            arriendo.id_estadopago.nombre_estado
+            .strip()
+            .lower()
+        )
+
+        # Evitar registrar pagos de arriendos cancelados.
+        if estado_servicio == 'cancelado':
+            messages.error(
+                request,
+                'No se puede registrar un pago de un arriendo cancelado.'
+            )
+            return redirect('reportes_pagos')
+
+        # Evitar registrar el mismo pago dos veces.
+        if estado_pago_actual == 'pagado':
+            messages.warning(
+                request,
+                'Este arriendo ya se encuentra pagado.'
+            )
+            return redirect('reportes_pagos')
+
+        # No registrar como pagado un arriendo sin monto.
+        if arriendo.total_arriendo <= 0:
+            messages.error(
+                request,
+                'No se puede registrar el pago porque el arriendo no tiene un monto válido.'
+            )
+            return redirect('reportes_pagos')
+
+        # Buscar el estado Pagado existente.
+        estado_pagado = EstadoPago.objects.filter(
+            nombre_estado__iexact='Pagado'
         ).first()
 
-        if cliente:
-            datos['cliente'] = {
-                'nombre': cliente.nombre,
-                'apellido': cliente.apellido,
-                'correo': cliente.correo,
-                'telefono': cliente.telefono,
-                'direccion': cliente.direccion_predio,
-            }
+        if estado_pagado is None:
+            messages.error(
+                request,
+                'No existe el estado Pagado en la base de datos.'
+            )
+            return redirect('reportes_pagos')
 
-    if maquinaria_id:
-        maquinaria = Maquinaria.objects.filter(
-            id_maquinaria=maquinaria_id
-        ).select_related(
-            'id_tipomaquina',
-            'id_estadomaquina'
-        ).first()
+        arriendo.id_estadopago = estado_pagado
+        arriendo.fecha_pago = timezone.now()
 
-        if maquinaria:
-            datos['maquinaria'] = {
-                'nombre': maquinaria.nombre_equipo,
-                'patente': maquinaria.patente or 'No registrada',
-                'tipo': maquinaria.id_tipomaquina.nombre_tipo,
-                'estado': maquinaria.id_estadomaquina.nombre_estado,
-                'tarifa': maquinaria.tarifa_hectarea,
-                'habilitada': maquinaria.maquina_activa
-            }
+        arriendo.save(
+            update_fields=['id_estadopago', 'fecha_pago']
+        )
 
-    return JsonResponse(datos)
+    messages.success(
+        request,
+        f'El pago del arriendo #{arriendo.pk} se registró correctamente.'
+    )
+
+    return redirect('reportes_pagos')
