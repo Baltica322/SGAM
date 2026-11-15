@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from datetime import timedelta
 from django.http import JsonResponse
-from django.db.models import Q
+from django.db.models import Q, Count
 from django.db import transaction
 
 from django.utils import timezone
@@ -28,10 +28,141 @@ from .models import (
 )
 from .forms import CrearArriendoForm, CrearMaquinariaForm, ClientePredioForm
 
+
 @login_required
 def inicio(request):
-    return render(request, 'inicio.html')
+    ahora = timezone.now()
+    inicio_mes = ahora.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    limite_proximos = ahora + timedelta(days=7)
 
+    # 1. Arriendos vigentes ahora mismo (en faena)
+    arriendos_vigentes_qs = Servicio.objects.select_related(
+        'id_clientepredio',
+        'id_maquinaria',
+        'id_maquinaria__id_tipomaquina',
+        'id_estadoServicio',
+        'id_estadopago',
+    ).filter(
+        fecha_inicio__lte=ahora
+    ).filter(
+        Q(fecha_termino__gte=ahora) | Q(fecha_termino__isnull=True)
+    ).exclude(
+        id_estadoServicio__nombre_estado__iexact='Finalizado'
+    ).exclude(
+        id_estadoServicio__nombre_estado__iexact='Cancelado'
+    ).order_by('fecha_inicio')
+
+    ids_maquinas_arrendadas = list(
+        arriendos_vigentes_qs.values_list('id_maquinaria_id', flat=True).distinct()
+    )
+
+    # 2. Métricas de maquinaria (reales)
+    total_maquinas = Maquinaria.objects.count()
+
+    maquinas_disponibles = Maquinaria.objects.filter(
+        maquina_activa=True,
+        id_estadomaquina__nombre_estado__iexact='Operativa'
+    ).exclude(
+        pk__in=ids_maquinas_arrendadas
+    ).count()
+
+    en_faena = len(ids_maquinas_arrendadas)
+
+    en_mantencion = Maquinaria.objects.filter(
+        Q(maquina_activa=False) | ~Q(id_estadomaquina__nombre_estado__iexact='Operativa')
+    ).count()
+
+    # 3. KPIs de operación
+    arriendos_mes = Servicio.objects.filter(
+        fecha_inicio__gte=inicio_mes
+    ).exclude(
+        id_estadoServicio__nombre_estado__iexact='Cancelado'
+    ).count()
+
+    maquina_mas_usada_obj = (
+        Servicio.objects.exclude(id_estadoServicio__nombre_estado__iexact='Cancelado')
+        .values('id_maquinaria__nombre_equipo')
+        .annotate(total_usos=Count('id_servicio'))
+        .order_by('-total_usos')
+        .first()
+    )
+    maquina_top = (
+        f"{maquina_mas_usada_obj['id_maquinaria__nombre_equipo']} ({maquina_mas_usada_obj['total_usos']})"
+        if maquina_mas_usada_obj else "Sin registros aún"
+    )
+
+    # 4. Alertas de impago (plazo de 30 días vencido)
+    servicios_impagos = Servicio.objects.select_related(
+        'id_clientepredio',
+        'id_maquinaria',
+        'id_estadopago',
+        'id_estadoServicio',
+    ).exclude(
+        id_estadoServicio__nombre_estado__iexact='Cancelado'
+    ).exclude(
+        id_estadopago__nombre_estado__iexact='Pagado'
+    ).filter(
+        fecha_vencimiento_pago__lt=ahora
+    ).order_by('fecha_vencimiento_pago')
+
+    alertas_impago = []
+    monto_vencido_total = Decimal('0')
+    for s in servicios_impagos:
+        monto = Decimal(str(s.total_arriendo))
+        monto_vencido_total += monto
+        dias_atraso = max((ahora.date() - timezone.localtime(s.fecha_vencimiento_pago).date()).days, 1)
+        alertas_impago.append({
+            'id': s.pk,
+            'cliente': f"{s.id_clientepredio.nombre} {s.id_clientepredio.apellido}",
+            'maquinaria': s.id_maquinaria.nombre_equipo,
+            'patente': s.id_maquinaria.patente or 'Sin patente',
+            'dias_atraso': dias_atraso,
+            'monto': monto,
+        })
+
+    # 5. Próximas acciones reales
+    proximos_servicios = Servicio.objects.select_related(
+        'id_clientepredio',
+        'id_maquinaria',
+    ).filter(
+        fecha_inicio__gt=ahora,
+        id_estadoServicio__nombre_estado__iexact='Programado'
+    ).order_by('fecha_inicio')[:3]
+
+    cobros_por_vencer = Servicio.objects.select_related(
+        'id_clientepredio',
+    ).exclude(
+        id_estadoServicio__nombre_estado__iexact='Cancelado'
+    ).exclude(
+        id_estadopago__nombre_estado__iexact='Pagado'
+    ).filter(
+        fecha_vencimiento_pago__gte=ahora,
+        fecha_vencimiento_pago__lte=limite_proximos
+    ).order_by('fecha_vencimiento_pago')[:2]
+
+    maquinas_taller = Maquinaria.objects.select_related(
+        'id_estadomaquina'
+    ).filter(
+        Q(maquina_activa=False) | ~Q(id_estadomaquina__nombre_estado__iexact='Operativa')
+    )[:2]
+
+    contexto = {
+        'total_maquinas': total_maquinas,
+        'maquinas_disponibles': maquinas_disponibles,
+        'en_faena': en_faena,
+        'en_mantencion': en_mantencion,
+        'arriendos_mes': arriendos_mes,
+        'maquina_top': maquina_top,
+        'alertas_impago': alertas_impago[:4],
+        'total_vencidos_count': len(alertas_impago),
+        'monto_vencido_total': monto_vencido_total,
+        'servicios_en_terreno': arriendos_vigentes_qs[:4],
+        'proximos_servicios': proximos_servicios,
+        'cobros_por_vencer': cobros_por_vencer,
+        'maquinas_taller': maquinas_taller,
+    }
+
+    return render(request, 'inicio.html', contexto)
 @login_required
 def registrar_arriendo(request):
 
@@ -60,7 +191,7 @@ def registrar_arriendo(request):
 
             # El plazo de pago se calcula desde el inicio del servicio.
             arriendo.fecha_vencimiento_pago = (
-                arriendo.fecha_inicio.date() + timedelta(days=30)
+                arriendo.fecha_inicio + timedelta(days=30)
             )
 
             arriendo.save()
@@ -834,43 +965,43 @@ def reportes_pagos(request):
         else:
             datos_mes['pendiente'] += monto
 
-        # Ordenar maquinarias por facturación
-        datos_maquinarias = sorted(
-            [
-                {'maquinaria': nombre, **datos}
-                for nombre, datos in reporte_maquinarias.items()
-            ],
-            key=lambda item: item['facturado'],
-            reverse=True
-        )
+    # Ordenar maquinarias por facturación
+    datos_maquinarias = sorted(
+        [
+            {'maquinaria': nombre, **datos}
+            for nombre, datos in reporte_maquinarias.items()
+        ],
+        key=lambda item: item['facturado'],
+        reverse=True
+    )
 
-        # Ordenar meses cronológicamente
-        datos_mensuales = [
-            {
-                'mes': clave,
-                **reporte_mensual[clave]
-            }
-            for clave in sorted(reporte_mensual.keys())
-        ]
+    # Ordenar meses cronológicamente
+    datos_mensuales = [
+        {
+            'mes': clave,
+            **reporte_mensual[clave]
+        }
+        for clave in sorted(reporte_mensual.keys())
+    ]
 
-        # Datos para gráficos JavaScript
-        grafico_maquinarias = [
-            {
-                'maquinaria': item['maquinaria'],
-                'facturado': float(item['facturado']),
-                'recaudado': float(item['recaudado'])
-            }
-            for item in datos_maquinarias
-        ]
+    # Datos para gráficos JavaScript
+    grafico_maquinarias = [
+        {
+            'maquinaria': item['maquinaria'],
+            'facturado': float(item['facturado']),
+            'recaudado': float(item['recaudado'])
+        }
+        for item in datos_maquinarias
+    ]
 
-        grafico_mensual = [
-            {
-                'mes': item['mes'],
-                'facturado': float(item['facturado']),
-                'recaudado': float(item['recaudado'])
-            }
-            for item in datos_mensuales
-        ]
+    grafico_mensual = [
+        {
+            'mes': item['mes'],
+            'facturado': float(item['facturado']),
+            'recaudado': float(item['recaudado'])
+        }
+        for item in datos_mensuales
+    ]
 
 
     context = {

@@ -1,4 +1,3 @@
-
 <!-- SIDEBAR COMPARTIDO SGAM -->
 <aside class="sidebar">
 
@@ -20,10 +19,10 @@
         <!-- NAVEGACIÓN -->
         <nav class="sidebar-nav">
 
-            <!-- OPERACIONES -->
+            <!-- 1. OPERACIÓN DIARIA (ARRIBA) -->
             <div class="nav-section">
                 <div class="nav-section-title">
-                    OPERACIONES
+                    OPERACIÓN DIARIA
                 </div>
 
                 <a href="{% url 'inicio' %}"
@@ -33,6 +32,41 @@
                     <span>Panel principal</span>
                 </a>
 
+                <a href="{% url 'calendario_arriendos' %}"
+                   class="nav-item {% if request.resolver_match.url_name == 'calendario_arriendos' or request.resolver_match.url_name == 'arriendos' or request.resolver_match.url_name == 'editar_arriendo' %}active{% endif %}"
+                   {% if request.resolver_match.url_name == 'calendario_arriendos' or request.resolver_match.url_name == 'arriendos' or request.resolver_match.url_name == 'editar_arriendo' %}aria-current="page"{% endif %}>
+                    <span class="nav-icon">⊕</span>
+                    <span>Arriendos y agenda</span>
+                </a>
+
+                <a href="{% url 'registrar_arriendo' %}"
+                   class="nav-item {% if request.resolver_match.url_name == 'registrar_arriendo' %}active{% endif %}"
+                   {% if request.resolver_match.url_name == 'registrar_arriendo' %}aria-current="page"{% endif %}>
+                    <span class="nav-icon">＋</span>
+                    <span>Nuevo arriendo</span>
+                </a>
+            </div>
+
+            <!-- 2. REPORTES Y CONTROL (AL MEDIO) -->
+            <div class="nav-section">
+                <div class="nav-section-title">
+                    REPORTES Y FINANZAS
+                </div>
+
+                <a href="{% url 'reportes_pagos' %}"
+                   class="nav-item {% if request.resolver_match.url_name == 'reportes_pagos' %}active{% endif %}"
+                   {% if request.resolver_match.url_name == 'reportes_pagos' %}aria-current="page"{% endif %}>
+                    <span class="nav-icon">▤</span>
+                    <span>Reportes y pagos</span>
+                </a>
+            </div>
+
+            <!-- 3. MANTENEDORES (ABAJO) -->
+            <div class="nav-section">
+                <div class="nav-section-title">
+                    MANTENEDORES
+                </div>
+
                 <a href="{% url 'maquinarias' %}"
                    class="nav-item {% if request.resolver_match.url_name == 'maquinarias' or request.resolver_match.url_name == 'editar_maquina' %}active{% endif %}"
                    {% if request.resolver_match.url_name == 'maquinarias' or request.resolver_match.url_name == 'editar_maquina' %}aria-current="page"{% endif %}>
@@ -40,35 +74,11 @@
                     <span>Maquinarias</span>
                 </a>
 
-                <a href="{% url 'calendario_arriendos' %}"
-                class="nav-item {% if request.resolver_match.url_name == 'calendario_arriendos' or request.resolver_match.url_name == 'arriendos' or request.resolver_match.url_name == 'registrar_arriendo' or request.resolver_match.url_name == 'editar_arriendo' %}active{% endif %}"
-                {% if request.resolver_match.url_name == 'calendario_arriendos' or request.resolver_match.url_name == 'arriendos' or request.resolver_match.url_name == 'registrar_arriendo' or request.resolver_match.url_name == 'editar_arriendo' %}aria-current="page"{% endif %}>
-                    <span class="nav-icon">⊕</span>
-                    <span>Arriendos</span>
-                </a>
-            </div>
-
-            <!-- ADMINISTRACIÓN -->
-            <div class="nav-section">
-                <div class="nav-section-title">
-                    ADMINISTRACIÓN Y CONSULTAS
-                </div>
-
-                <a href="{% url 'reportes_pagos' %}"
-                    class="nav-item {% if request.resolver_match.url_name == 'reportes_pagos' %}active{% endif %}"
-                    {% if request.resolver_match.url_name == 'reportes_pagos' %}aria-current="page"{% endif %}>
-                        <span class="nav-icon">▤</span>
-                        <span>Reportes y pagos</span>
-                </a>
                 <a href="{% url 'clientes' %}"
-                    class="nav-item {% if request.resolver_match.url_name == 'clientes' or request.resolver_match.url_name == 'registrar_cliente' or request.resolver_match.url_name == 'editar_cliente' %}active{% endif %}"
-                    {% if request.resolver_match.url_name == 'clientes' or request.resolver_match.url_name == 'registrar_cliente' or request.resolver_match.url_name == 'editar_cliente' %}aria-current="page"{% endif %}>
-                        <span class="nav-icon">♙</span>
-                        <span>Clientes y predios</span>
-                </a>
-                <a href="#" class="nav-item">
-                    <span class="nav-icon">⚙</span>
-                    <span>Configuración</span>
+                   class="nav-item {% if request.resolver_match.url_name == 'clientes' or request.resolver_match.url_name == 'registrar_cliente' or request.resolver_match.url_name == 'editar_cliente' %}active{% endif %}"
+                   {% if request.resolver_match.url_name == 'clientes' or request.resolver_match.url_name == 'registrar_cliente' or request.resolver_match.url_name == 'editar_cliente' %}aria-current="page"{% endif %}>
+                    <span class="nav-icon">♙</span>
+                    <span>Clientes y predios</span>
                 </a>
             </div>
 

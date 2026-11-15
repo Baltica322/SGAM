@@ -1,4 +1,5 @@
 {% load static %}
+{% load humanize %}
 <!doctype html>
 <html lang="es">
   <head>
@@ -19,14 +20,13 @@
         <!-- Barra superior -->
         <header class="top-header">
           <div class="breadcrumb">
-            Gestión de arriendos /
+            Operación diaria /
             <strong>Panel principal</strong>
           </div>
 
           <div class="user-profile">
             <div class="user-info">
               <span class="user-name"> {{ request.user.username }} </span>
-
               <span class="user-role"> Usuario del sistema </span>
             </div>
 
@@ -47,14 +47,17 @@
           <!-- Título -->
           <div class="page-title-section">
             <h1 class="page-title">Panel principal</h1>
-
-            <div class="page-timestamp">Resumen general de la operación</div>
+            <div class="page-timestamp">
+              Resumen operacional · {{ arriendos_mes }} arriendo(s) este mes · Equipo líder: {{ maquina_top }}
+            </div>
           </div>
 
           <!-- Mensajes del sistema -->
-          {% if messages %} {% for message in messages %}
-          <div class="alert-message">{{ message }}</div>
-          {% endfor %} {% endif %}
+          {% if messages %}
+            {% for message in messages %}
+              <div class="alert-message">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
 
           <!-- Saludo -->
           <div class="greeting-banner">
@@ -64,7 +67,7 @@
 
             <div class="greeting-text">
               <h2>Buen día, {{ request.user.username }}</h2>
-              <p>Así está la operación de tu campo.</p>
+              <p>Así está la operación de tu campo en tiempo real.</p>
             </div>
 
             <div class="connection-pill">
@@ -73,7 +76,7 @@
             </div>
           </div>
 
-          <!-- Alertas de pago -->
+          <!-- Alertas de pago (conectado a Reportes y Pagos) -->
           <div class="alert-box">
             <div class="alert-header">
               <div class="alert-title-group">
@@ -81,70 +84,75 @@
 
                 <div>
                   <h3 class="alert-title">Alertas de impago</h3>
-
-                  <p class="alert-subtitle">Datos de demostración</p>
+                  <p class="alert-subtitle">
+                    {% if total_vencidos_count > 0 %}
+                      {{ total_vencidos_count }} cobro(s) con plazo de 30 días vencido · Total vencido: ${{ monto_vencido_total|floatformat:0|intcomma }}
+                    {% else %}
+                      Sin pagos vencidos a la fecha
+                    {% endif %}
+                  </p>
                 </div>
               </div>
 
-              <a href="#" class="alert-link"> Ver reportes → </a>
+              <a href="{% url 'reportes_pagos' %}" class="alert-link"> Ver reportes → </a>
             </div>
 
             <div class="alert-cards-grid">
-              <div class="debt-card">
-                <div class="debt-info">
-                  <h4>Agrícola El Roble</h4>
-                  <p>John Deere 6130M · LXBR-42</p>
-                  <span class="debt-days"> Ejemplo de pago vencido </span>
+              {% for deuda in alertas_impago %}
+                <div class="debt-card">
+                  <div class="debt-info">
+                    <h4>{{ deuda.cliente }}</h4>
+                    <p>{{ deuda.maquinaria }} · {{ deuda.patente }}</p>
+                    <span class="debt-days">
+                      Vencido hace {{ deuda.dias_atraso }} día(s)
+                    </span>
+                  </div>
+
+                  <div class="debt-amount">${{ deuda.monto|floatformat:0|intcomma }}</div>
                 </div>
-
-                <div class="debt-amount">$900.000</div>
-              </div>
-
-              <div class="debt-card">
-                <div class="debt-info">
-                  <h4>Fundo Las Palmas</h4>
-                  <p>John Deere S660 · GVTR-18</p>
-                  <span class="debt-days"> Ejemplo de pago vencido </span>
+              {% empty %}
+                <div class="debt-card">
+                  <div class="debt-info">
+                    <h4>Pagos al día</h4>
+                    <p>No existen arriendos con plazo de 30 días vencido.</p>
+                    <span class="debt-days">Control financiero al día</span>
+                  </div>
+                  <div class="debt-amount">$0</div>
                 </div>
-
-                <div class="debt-amount">$1.020.000</div>
-              </div>
+              {% endfor %}
             </div>
           </div>
 
-          <!-- Indicadores -->
+          <!-- Indicadores (conectados a Maquinarias y Servicios) -->
           <div class="metrics-grid">
             <div class="metric-card">
               <div class="metric-header">
-                <span class="metric-title"> Maquinarias disponibles </span>
-
+                <span class="metric-title">Maquinarias disponibles</span>
                 <div class="metric-icon-bg green">✓</div>
               </div>
 
-              <div class="metric-number">02</div>
-              <div class="metric-footer">Listas para asignar</div>
+              <div class="metric-number">{{ maquinas_disponibles|stringformat:"02d" }}</div>
+              <div class="metric-footer">De {{ total_maquinas }} equipos registrados</div>
             </div>
 
             <div class="metric-card">
               <div class="metric-header">
                 <span class="metric-title">En faena</span>
-
                 <div class="metric-icon-bg orange">🚜</div>
               </div>
 
-              <div class="metric-number">01</div>
-              <div class="metric-footer">Servicio activo</div>
+              <div class="metric-number">{{ en_faena|stringformat:"02d" }}</div>
+              <div class="metric-footer">{{ arriendos_mes }} servicio(s) este mes</div>
             </div>
 
             <div class="metric-card">
               <div class="metric-header">
-                <span class="metric-title">En mantención</span>
-
+                <span class="metric-title">En mantención / Inactivas</span>
                 <div class="metric-icon-bg gray">🔧</div>
               </div>
 
-              <div class="metric-number">01</div>
-              <div class="metric-footer">En revisión de taller</div>
+              <div class="metric-number">{{ en_mantencion|stringformat:"02d" }}</div>
+              <div class="metric-footer">En revisión o deshabilitadas</div>
             </div>
           </div>
 
@@ -154,27 +162,48 @@
             <div class="op-section">
               <div class="op-section-header">
                 <h3>En terreno</h3>
-                <span class="badge-active">• 1 activa</span>
+                <span class="badge-active">• {{ servicios_en_terreno|length }} activa(s)</span>
               </div>
 
-              <div class="card-detail">
-                <div class="card-item-header">
-                  <div class="item-icon orange-bg">🚜</div>
+              {% for servicio in servicios_en_terreno %}
+                <div class="card-detail" style="margin-bottom: 12px;">
+                  <div class="card-item-header">
+                    <div class="item-icon orange-bg">🚜</div>
 
-                  <div class="item-titles">
-                    <h4>New Holland T7.210</h4>
-                    <p>KDPF-63 · Tractor</p>
+                    <div class="item-titles">
+                      <h4>{{ servicio.id_maquinaria.nombre_equipo }}</h4>
+                      <p>{{ servicio.id_maquinaria.patente|default:"Sin patente" }} · {{ servicio.id_maquinaria.id_tipomaquina.nombre_tipo }}</p>
+                    </div>
+                  </div>
+
+                  <div class="card-item-body">
+                    <h5>{{ servicio.id_clientepredio.nombre }} {{ servicio.id_clientepredio.apellido }}</h5>
+
+                    <p class="item-meta">
+                      {{ servicio.id_clientepredio.direccion_predio }} · {{ servicio.h_trabajadas|default:"0" }} ha programadas
+                    </p>
+
+                    <div class="item-date">
+                      📅 {{ servicio.fecha_inicio|date:"d M Y" }}
+                      {% if servicio.fecha_termino %}
+                        – {{ servicio.fecha_termino|date:"d M Y" }}
+                      {% else %}
+                        (En curso)
+                      {% endif %}
+                    </div>
                   </div>
                 </div>
-
-                <div class="card-item-body">
-                  <h5>Viña Los Aromos</h5>
-
-                  <p class="item-meta">Sector Ninquihue · 30 ha programadas</p>
-
-                  <div class="item-date">📅 19 – 21 oct 2026</div>
+              {% empty %}
+                <div class="card-detail">
+                  <div class="card-item-body">
+                    <h5>Sin maquinaria desplegada hoy</h5>
+                    <p class="item-meta">No hay arriendos activos en este horario.</p>
+                    <div class="item-date">
+                      <a href="{% url 'registrar_arriendo' %}" style="color: inherit; font-weight: 600;">+ Programar nuevo servicio →</a>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              {% endfor %}
             </div>
 
             <!-- Próximas acciones -->
@@ -184,23 +213,45 @@
               </div>
 
               <div class="card-actions-container">
-                <div class="action-row">
-                  <div class="action-icon">🔧</div>
-
-                  <div class="action-content">
-                    <h4>Revisión de John Deere S660</h4>
-                    <p>Taller · Retorno estimado: 22 oct</p>
+                {% for prox in proximos_servicios %}
+                  <div class="action-row">
+                    <div class="action-icon">📅</div>
+                    <div class="action-content">
+                      <h4>Arriendo programado: {{ prox.id_maquinaria.nombre_equipo }}</h4>
+                      <p>{{ prox.id_clientepredio.nombre }} {{ prox.id_clientepredio.apellido }} · Inicio: {{ prox.fecha_inicio|date:"d/m/Y H:i" }}</p>
+                    </div>
                   </div>
-                </div>
+                {% endfor %}
 
-                <div class="action-row">
-                  <div class="action-icon">💳</div>
-
-                  <div class="action-content">
-                    <h4>Pago próximo a vencer</h4>
-                    <p>Agrícola Santa Elena · $900.000</p>
+                {% for cobro in cobros_por_vencer %}
+                  <div class="action-row">
+                    <div class="action-icon">💳</div>
+                    <div class="action-content">
+                      <h4>Pago próximo a vencer ({{ cobro.fecha_vencimiento_pago|date:"d/m" }})</h4>
+                      <p>{{ cobro.id_clientepredio.nombre }} {{ cobro.id_clientepredio.apellido }} · ${{ cobro.total_arriendo|floatformat:0|intcomma }}</p>
+                    </div>
                   </div>
-                </div>
+                {% endfor %}
+
+                {% for maq in maquinas_taller %}
+                  <div class="action-row">
+                    <div class="action-icon">🔧</div>
+                    <div class="action-content">
+                      <h4>Revisión de {{ maq.nombre_equipo }}</h4>
+                      <p>Estado: {{ maq.id_estadomaquina.nombre_estado }}{% if not maq.maquina_activa %} (Deshabilitada){% endif %}</p>
+                    </div>
+                  </div>
+                {% endfor %}
+
+                {% if not proximos_servicios and not cobros_por_vencer and not maquinas_taller %}
+                  <div class="action-row">
+                    <div class="action-icon">✓</div>
+                    <div class="action-content">
+                      <h4>Sin alertas pendientes</h4>
+                      <p>No hay servicios próximos, cobros por vencer ni equipos detenidos.</p>
+                    </div>
+                  </div>
+                {% endif %}
               </div>
             </div>
           </div>
@@ -208,8 +259,8 @@
       </main>
     </div>
 
-    <!-- Botón flotante -->
-    <a href="{% url 'arriendos' %}" class="floating-cta-btn">
+    <!-- Botón flotante conectado al formulario real -->
+    <a href="{% url 'registrar_arriendo' %}" class="floating-cta-btn">
       <span>+</span> Nuevo Arriendo
     </a>
   </body>
