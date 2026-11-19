@@ -1,4 +1,3 @@
-
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
@@ -9,7 +8,7 @@
     <title>Calendario de arriendos | Fundo San Carlos</title>
 
     <link rel="stylesheet" href="{% static 'inicio.css' %}">
-    <link rel="stylesheet" href="{% static 'calendario_arriendos.css' %}">
+    <link rel="stylesheet" href="{% static 'calendario_arriendo.css' %}">
 
     <!-- FullCalendar -->
     <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.19/index.global.min.js"></script>
@@ -17,127 +16,231 @@
 </head>
 
 <body>
-<div class="app-layout">
 
-    {% include 'sidebar.html' %}
+    <div class="app-layout">
 
-    <main class="main-content">
+        <!-- SIDEBAR -->
+        {% include 'sidebar.html' %}
 
-        <header class="top-header">
-            <div class="breadcrumb">
-                Gestión de arriendos /
-                <strong>Calendario</strong>
-            </div>
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="main-content">
 
-            <div class="user-profile">
-                <div class="user-info">
-                    <span class="user-name">{{ request.user.username }}</span>
-                    <span class="user-role">Usuario del sistema</span>
+            <!-- HEADER -->
+            <header class="top-header">
+
+                <div class="breadcrumb">
+                    Gestión de arriendos /
+                    <strong>Calendario</strong>
                 </div>
 
-                <div class="avatar-circle">
-                    {{ request.user.username|first|upper }}
+                <div class="user-profile">
+
+                    <div class="user-info">
+                        <span class="user-name">
+                            {{ request.user.username }}
+                        </span>
+
+                        <span class="user-role">
+                            Usuario del sistema
+                        </span>
+                    </div>
+
+                    <div class="avatar-circle">
+                        {{ request.user.username|first|upper }}
+                    </div>
+
+                    <form method="POST" action="{% url 'logout' %}">
+                        {% csrf_token %}
+
+                        <button type="submit" class="logout-btn">
+                            Cerrar sesión
+                        </button>
+                    </form>
+
                 </div>
 
-                <form method="POST" action="{% url 'logout' %}">
-                    {% csrf_token %}
-                    <button type="submit" class="logout-btn">
-                        Cerrar sesión
-                    </button>
-                </form>
-            </div>
-        </header>
+            </header>
 
-        <div class="workspace">
-            <div class="calendar-workspace">
+            <!-- WORKSPACE -->
+            <div class="workspace">
+                <div class="calendar-workspace">
 
-                <div class="calendar-heading">
-                    <div>
-                        <div class="page-eyebrow">
-                            GESTIÓN DE SERVICIOS
+                    <!-- ENCABEZADO -->
+                    <div class="calendar-heading">
+
+                        <div>
+                            <div class="page-eyebrow">
+                                GESTIÓN DE SERVICIOS
+                            </div>
+
+                            <h1>Calendario de arriendos</h1>
+
+                            <p>
+                                Visualiza las reservas y disponibilidad
+                                de la maquinaria agrícola.
+                            </p>
                         </div>
 
-                        <h1>Calendario de arriendos</h1>
+                        <a href="{% url 'registrar_arriendo' %}"
+                           class="calendar-register-btn">
+                            + Registrar arriendo
+                        </a>
 
-                        <p>
-                            Visualiza las reservas y disponibilidad
-                            de la maquinaria agrícola.
-                        </p>
                     </div>
 
-                    <a href="{% url 'registrar_arriendo' %}"
-                       class="calendar-register-btn">
-                        + Registrar arriendo
-                    </a>
-                </div>
+                    <!-- NAVEGACIÓN ENTRE VISTAS -->
+                    <div class="arriendos-view-switch">
 
-                <!-- NAVEGACIÓN ENTRE VISTAS -->
-                <div class="arriendos-view-switch">
-                    <a href="{% url 'calendario_arriendos' %}"
-                       class="view-switch-btn active">
-                        ▦ Calendario
-                    </a>
+                        <a href="{% url 'calendario_arriendos' %}"
+                           class="view-switch-btn active"
+                           aria-current="page">
+                            ▦ Calendario
+                        </a>
 
-                    <a href="{% url 'arriendos' %}"
-                       class="view-switch-btn">
-                        ☷ Listado de arriendos
-                    </a>
-                </div>
+                        <a href="{% url 'arriendos' %}"
+                           class="view-switch-btn">
+                            ☷ Listado de arriendos
+                        </a>
 
-                <!-- LEYENDA -->
-                <div class="calendar-legend">
-                    <span><i class="legend-dot programmed"></i> Programado</span>
-                    <span><i class="legend-dot progress"></i> En curso</span>
-                    <span><i class="legend-dot finished"></i> Finalizado</span>
-                    <span><i class="legend-dot cancelled"></i> Cancelado</span>
-                </div>
-
-                <!-- CALENDARIO -->
-                <div class="calendar-card">
-                    <div id="calendario"
-                         data-events-url="{% url 'eventos_arriendos' %}"
-                         data-edit-url="{% url 'editar_arriendo' 0 %}">
                     </div>
-                </div>
 
-                <!-- DETALLES DE RESERVA -->
-                <div id="calendar-modal" class="calendar-modal-overlay" hidden>
-                    <div class="calendar-modal"
-                         role="dialog"
-                         aria-modal="true"
-                         aria-labelledby="calendar-modal-title">
+                    <!-- LEYENDA DE ESTADOS -->
+                    <div class="calendar-legend">
 
-                        <button type="button"
-                                id="calendar-modal-close"
-                                class="calendar-modal-close"
-                                aria-label="Cerrar">
-                            ×
-                        </button>
+                        <span>
+                            <i class="legend-dot programmed"></i>
+                            Programado
+                        </span>
 
-                        <h2 id="calendar-modal-title">Detalle del arriendo</h2>
+                        <span>
+                            <i class="legend-dot progress"></i>
+                            En curso
+                        </span>
 
-                        <div id="calendar-modal-content"></div>
+                        <span>
+                            <i class="legend-dot finished"></i>
+                            Finalizado
+                        </span>
 
-                        <div class="calendar-modal-actions">
+                        <span>
+                            <i class="legend-dot cancelled"></i>
+                            Cancelado
+                        </span>
+
+                    </div>
+
+                    <!-- CALENDARIO -->
+                    <div class="calendar-card">
+
+                        <div id="calendario"
+                             data-events-url="{% url 'eventos_arriendos' %}"
+                             data-edit-url="{% url 'editar_arriendo' 0 %}"
+                             data-state-url="{% url 'cambiar_estado_arriendo' 0 %}">
+                        </div>
+
+                    </div>
+
+                    <!-- MODAL DE DETALLES -->
+                    <div id="calendar-modal"
+                         class="calendar-modal-overlay"
+                         hidden>
+
+                        <div class="calendar-modal"
+                             role="dialog"
+                             aria-modal="true"
+                             aria-labelledby="calendar-modal-title">
+
+                            <!-- BOTÓN CERRAR -->
                             <button type="button"
-                                    id="calendar-modal-cancel">
-                                Cerrar
+                                    id="calendar-modal-close"
+                                    class="calendar-modal-close"
+                                    aria-label="Cerrar">
+                                ×
                             </button>
 
-                            <a id="calendar-modal-edit"
-                               href=""
-                               class="calendar-modal-edit">
-                                Editar arriendo
-                            </a>
+                            <!-- TÍTULO -->
+                            <h2 id="calendar-modal-title">
+                                Detalle del arriendo
+                            </h2>
+
+                            <!-- INFORMACIÓN DINÁMICA -->
+                            <div id="calendar-modal-content"></div>
+
+                            <!-- MENSAJES DE ERROR -->
+                            <div id="calendar-state-message"
+                                 class="calendar-state-message"
+                                 role="alert"
+                                 hidden>
+                            </div>
+
+                            <!-- ACCIONES DEL SERVICIO -->
+                            <form id="calendar-state-form"
+                                  method="POST">
+
+                                {% csrf_token %}
+
+                                <div class="calendar-state-actions">
+
+                                    <button type="submit"
+                                            id="calendar-btn-iniciar"
+                                            name="accion"
+                                            value="iniciar"
+                                            class="calendar-btn-iniciar"
+                                            hidden>
+                                        Iniciar servicio
+                                    </button>
+
+                                    <button type="submit"
+                                            id="calendar-btn-finalizar"
+                                            name="accion"
+                                            value="finalizar"
+                                            class="calendar-btn-finalizar"
+                                            hidden>
+                                        Finalizar servicio
+                                    </button>
+
+                                    <button type="submit"
+                                            id="calendar-btn-cancelar"
+                                            name="accion"
+                                            value="cancelar"
+                                            class="calendar-btn-cancelar"
+                                            hidden>
+                                        Cancelar arriendo
+                                    </button>
+
+                                </div>
+
+                            </form>
+
+                            <!-- ACCIONES GENERALES -->
+                            <div class="calendar-modal-actions">
+
+                                <button type="button"
+                                        id="calendar-modal-cancel">
+                                    Cerrar
+                                </button>
+
+                                <a id="calendar-modal-edit"
+                                   href=""
+                                   class="calendar-modal-edit">
+                                    Editar arriendo
+                                </a>
+
+                            </div>
+
                         </div>
+
                     </div>
+
                 </div>
-
             </div>
-        </div>
-    </main>
-</div>
 
-<script src="{% static 'calendario_arriendos.js' %}"></script>
+        </main>
+
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script src="{% static 'calendario_arriendos.js' %}?v=2"></script>
+
 </body>
 </html>

@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404
 from django.db.models.deletion import RestrictedError
 from django.views.decorators.http import require_POST
 from django.utils.dateparse import parse_datetime
+from .utils import actualizar_estados_arriendos
 
 from collections import defaultdict
 from decimal import Decimal
@@ -31,6 +32,8 @@ from .forms import CrearArriendoForm, CrearMaquinariaForm, ClientePredioForm
 
 @login_required
 def inicio(request):
+    actualizar_estados_arriendos()
+
     ahora = timezone.now()
     inicio_mes = ahora.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     limite_proximos = ahora + timedelta(days=7)
@@ -41,15 +44,9 @@ def inicio(request):
         'id_maquinaria',
         'id_maquinaria__id_tipomaquina',
         'id_estadoServicio',
-        'id_estadopago',
+        'id_estadopago'
     ).filter(
-        fecha_inicio__lte=ahora
-    ).filter(
-        Q(fecha_termino__gte=ahora) | Q(fecha_termino__isnull=True)
-    ).exclude(
-        id_estadoServicio__nombre_estado__iexact='Finalizado'
-    ).exclude(
-        id_estadoServicio__nombre_estado__iexact='Cancelado'
+        id_estadoServicio__nombre_estado__iexact='En curso'
     ).order_by('fecha_inicio')
 
     ids_maquinas_arrendadas = list(
@@ -210,6 +207,8 @@ def registrar_arriendo(request):
 
 @login_required
 def arriendos(request):
+
+    actualizar_estados_arriendos()
 
     # Obtener parámetros del buscador
     busqueda = request.GET.get('buscar', '').strip()
@@ -396,6 +395,8 @@ def datos_arriendo(request):
 @login_required
 def eventos_arriendos(request):
 
+    actualizar_estados_arriendos()
+
     inicio = parse_datetime(request.GET.get('start', ''))
     termino = parse_datetime(request.GET.get('end', ''))
 
@@ -479,7 +480,95 @@ def eventos_arriendos(request):
 
 
 @login_required
+@require_POST
+def cambiar_estado_arriendo(request, arriendo_id):
+
+    actualizar_estados_arriendos()
+
+    accion = request.POST.get('accion', '').strip()
+
+    transiciones = {
+        'finalizar': ('en curso', 'Finalizado'),
+        'cancelar': ('programado', 'Cancelado'),
+    }
+
+    if accion not in transiciones:
+        return JsonResponse({
+            'error': 'Acción no válida.'
+        }, status=400)
+
+    with transaction.atomic():
+
+        arriendo = get_object_or_404(
+            Servicio.objects.select_for_update(),
+            pk=arriendo_id
+        )
+
+        estado_actual = (
+            arriendo.id_estadoServicio.nombre_estado
+            .strip().lower()
+        )
+
+        estado_requerido, nuevo_estado = transiciones[accion]
+
+        if estado_actual != estado_requerido:
+            return JsonResponse({
+                'error': 'El cambio de estado no está permitido.'
+            }, status=400)
+
+        # Validar cancelación
+        if accion == 'cancelar':
+
+            estado_pago = (
+                arriendo.id_estadopago.nombre_estado
+                .strip().lower()
+            )
+
+            if estado_pago != 'pendiente':
+                return JsonResponse({
+                    'error': (
+                        'No se puede cancelar un arriendo '
+                        'con pagos registrados.'
+                    )
+                }, status=400)
+
+        estado = EstadoServicio.objects.filter(
+            nombre_estado__iexact=nuevo_estado
+        ).first()
+
+        if not estado:
+            return JsonResponse({
+                'error': 'El estado solicitado no existe.'
+            }, status=400)
+
+        arriendo.id_estadoServicio = estado
+
+        # Registrar fecha real de término.
+        if accion == 'finalizar':
+            arriendo.fecha_termino = timezone.now()
+
+            arriendo.save(
+                update_fields=[
+                    'id_estadoServicio',
+                    'fecha_termino'
+                ]
+            )
+
+        else:
+            arriendo.save(
+                update_fields=['id_estadoServicio']
+            )
+
+    return JsonResponse({
+        'success': True,
+        'estado': nuevo_estado,
+        'mensaje': 'Estado actualizado correctamente.'
+    })
+
+@login_required
 def maquinarias(request):
+
+    actualizar_estados_arriendos()
 
     # Obtener parámetros de búsqueda
     busqueda = request.GET.get('buscar', '').strip()
@@ -490,14 +579,7 @@ def maquinarias(request):
 
     arriendos_vigentes = Servicio.objects.filter(
         id_maquinaria=OuterRef('pk'),
-        fecha_inicio__lte=ahora
-    ).filter(
-        Q(fecha_termino__gte=ahora) |
-        Q(fecha_termino__isnull=True)
-    ).exclude(
-        id_estadoServicio__nombre_estado__iexact='Finalizado'
-    ).exclude(
-        id_estadoServicio__nombre_estado__iexact='Cancelado'
+        id_estadoServicio__nombre_estado__iexact='En curso'
     )
 
     maquinas = Maquinaria.objects.select_related(
@@ -819,6 +901,8 @@ def eliminar_cliente(request, cliente_id):
 
 @login_required
 def reportes_pagos(request):
+
+    actualizar_estados_arriendos()
 
     hoy = timezone.now()
 

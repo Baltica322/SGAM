@@ -121,6 +121,13 @@ urlpatterns = [
     name='registrar_pago'
     ),
 
+    # Cambiar estado del arriendo
+    path(
+        'arriendos/<int:arriendo_id>/estado/',
+        views.cambiar_estado_arriendo,
+        name='cambiar_estado_arriendo'
+    ),
+
     # Cerrar sesión
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
 ]

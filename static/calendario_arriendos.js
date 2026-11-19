@@ -1,4 +1,3 @@
-
 document.addEventListener('DOMContentLoaded', function () {
 
     const elemento = document.getElementById('calendario');
@@ -9,8 +8,18 @@ document.addEventListener('DOMContentLoaded', function () {
     const modalContent = document.getElementById('calendar-modal-content');
     const modalEdit = document.getElementById('calendar-modal-edit');
 
+    const formEstado = document.getElementById('calendar-state-form');
+    const mensajeEstado = document.getElementById('calendar-state-message');
+
+    const btnIniciar = document.getElementById('calendar-btn-iniciar');
+    const btnFinalizar = document.getElementById('calendar-btn-finalizar');
+    const btnCancelar = document.getElementById('calendar-btn-cancelar');
+
     const urlEventos = elemento.dataset.eventsUrl;
     const urlEditar = elemento.dataset.editUrl;
+    const urlEstado = elemento.dataset.stateUrl;
+
+    let arriendoSeleccionado = null;
 
     const formatoPesos = valor =>
         new Intl.NumberFormat('es-CL', {
@@ -19,11 +28,18 @@ document.addEventListener('DOMContentLoaded', function () {
             maximumFractionDigits: 0
         }).format(Number(valor) || 0);
 
+
+    // CERRAR MODAL
+
     function cerrarModal() {
         modal.hidden = true;
     }
 
+
+    // MOSTRAR INFORMACIÓN
+
     function agregarDetalle(contenedor, etiqueta, valor) {
+
         const fila = document.createElement('div');
         fila.className = 'calendar-detail-row';
 
@@ -37,7 +53,44 @@ document.addEventListener('DOMContentLoaded', function () {
         contenedor.appendChild(fila);
     }
 
+
+    // CONFIGURAR BOTONES SEGÚN ESTADO
+
+    function configurarAcciones(estado, pago) {
+
+        const estadoActual = String(estado || '')
+            .trim()
+            .toLowerCase();
+
+        const estadoPago = String(pago || '')
+            .trim()
+            .toLowerCase();
+
+        // El inicio ahora es automático.
+        btnIniciar.hidden = true;
+
+        // Solo cancelar arriendos programados y pendientes de pago.
+        btnCancelar.hidden = !(
+            estadoActual === 'programado' &&
+            estadoPago === 'pendiente'
+        );
+
+        // Solo finalizar servicios en curso.
+        btnFinalizar.hidden = estadoActual !== 'en curso';
+
+        modalEdit.hidden = ![
+            'programado',
+            'en curso'
+        ].includes(estadoActual);
+
+        mensajeEstado.hidden = true;
+    }
+
+
+    // CONFIGURACIÓN DEL CALENDARIO
+
     const calendario = new FullCalendar.Calendar(elemento, {
+
         locale: 'es',
         initialView: 'dayGridMonth',
         firstDay: 1,
@@ -46,7 +99,6 @@ document.addEventListener('DOMContentLoaded', function () {
         displayEventTime: false,
         dayMaxEvents: 3,
         eventDisplay: 'block',
-        displayEventTime: false,
         fixedWeekCount: false,
 
         headerToolbar: {
@@ -63,17 +115,28 @@ document.addEventListener('DOMContentLoaded', function () {
         },
 
         events: urlEventos,
-        eventDidMount: function(info) {
+
+
+        // COLOR SEGÚN ESTADO
+
+        eventDidMount: function (info) {
+
             const estado = info.event.extendedProps.estado;
 
             if (estado) {
-                info.el.dataset.estado = estado.toLowerCase();
+                info.el.dataset.estado = estado.trim().toLowerCase();
             }
         },
 
+
+        // ABRIR DETALLES
+
         eventClick: function (info) {
+
             const evento = info.event;
             const datos = evento.extendedProps;
+
+            arriendoSeleccionado = evento.id;
 
             modalContent.replaceChildren();
 
@@ -84,14 +147,24 @@ document.addEventListener('DOMContentLoaded', function () {
             agregarDetalle(modalContent, 'Estado', datos.estado);
             agregarDetalle(modalContent, 'Estado del pago', datos.pago);
             agregarDetalle(modalContent, 'Hectáreas', datos.hectareas);
-            agregarDetalle(modalContent, 'Tarifa por hectárea',
-                formatoPesos(datos.tarifa));
-            agregarDetalle(modalContent, 'Total estimado',
-                formatoPesos(datos.total));
+
+            agregarDetalle(
+                modalContent,
+                'Tarifa por hectárea',
+                formatoPesos(datos.tarifa)
+            );
+
+            agregarDetalle(
+                modalContent,
+                'Total estimado',
+                formatoPesos(datos.total)
+            );
 
             const opcionesFecha = {
                 dateStyle: 'medium',
-                timeStyle: 'short'
+                timeStyle: 'short',
+                timeZone: 'America/Santiago',
+                hour12: false
             };
 
             agregarDetalle(
@@ -117,12 +190,100 @@ document.addEventListener('DOMContentLoaded', function () {
                 `/${encodeURIComponent(evento.id)}/editar/`
             );
 
-            // La vista de edición aplicará sus propias restricciones.
+            configurarAcciones(datos.estado, datos.pago);
+
             modal.hidden = false;
         }
+
     });
 
     calendario.render();
+    // Actualizar los eventos cada 30 segundos.
+    setInterval(function () {
+
+        if (modal.hidden) {
+            calendario.refetchEvents();
+        }
+
+    }, 30000);
+
+
+    // CAMBIAR ESTADO DEL ARRIENDO
+
+    formEstado.addEventListener('submit', async function (event) {
+
+        event.preventDefault();
+
+        if (!arriendoSeleccionado || !event.submitter) return;
+
+        const accion = event.submitter.value;
+
+        const confirmaciones = {
+            iniciar: '¿Deseas iniciar este servicio?',
+            finalizar: '¿Deseas finalizar este servicio?',
+            cancelar: '¿Deseas cancelar este arriendo?'
+        };
+
+        if (!window.confirm(confirmaciones[accion])) return;
+
+        const url = urlEstado.replace(
+            '/0/estado/',
+            `/${encodeURIComponent(arriendoSeleccionado)}/estado/`
+        );
+
+        const datos = new FormData(formEstado);
+
+        datos.set('accion', accion);
+
+        const botones = [
+            btnIniciar,
+            btnFinalizar,
+            btnCancelar
+        ];
+
+        botones.forEach(boton => {
+            boton.disabled = true;
+        });
+
+        mensajeEstado.hidden = true;
+
+        try {
+
+            const respuesta = await fetch(url, {
+                method: 'POST',
+                body: datos,
+                credentials: 'same-origin'
+            });
+
+            const resultado = await respuesta.json();
+
+            if (!respuesta.ok || !resultado.success) {
+                throw new Error(
+                    resultado.error || 'No se pudo actualizar el estado.'
+                );
+            }
+
+            cerrarModal();
+
+            // Recargar eventos desde la base de datos.
+            calendario.refetchEvents();
+
+        } catch (error) {
+
+            mensajeEstado.textContent = error.message;
+            mensajeEstado.hidden = false;
+
+        } finally {
+
+            botones.forEach(boton => {
+                boton.disabled = false;
+            });
+        }
+
+    });
+
+
+    // EVENTOS DEL MODAL
 
     document.getElementById('calendar-modal-close')
         .addEventListener('click', cerrarModal);
@@ -131,12 +292,17 @@ document.addEventListener('DOMContentLoaded', function () {
         .addEventListener('click', cerrarModal);
 
     modal.addEventListener('click', function (event) {
+
         if (event.target === modal) cerrarModal();
+
     });
 
     document.addEventListener('keydown', function (event) {
+
         if (event.key === 'Escape' && !modal.hidden) {
             cerrarModal();
         }
+
     });
+
 });
