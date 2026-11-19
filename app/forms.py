@@ -1,5 +1,9 @@
+from decimal import Decimal
+
 from django import forms
-from .models import Servicio, ClientePredio, Maquinaria, EstadoMaquina, TipoMaquinaria
+from django.utils.functional import cached_property
+from django.utils import timezone
+from .models import Servicio, ClientePredio, Maquinaria, EstadoMaquina, TipoMaquinaria, TipoServicio, Mantencion, UnidadCobro
 from django.db.models import Q
 
 
@@ -10,6 +14,7 @@ class CrearArriendoForm(forms.ModelForm):
 
         fields = [
             'id_clientepredio',
+            'tipo_servicio',
             'id_maquinaria',
             'fecha_inicio',
             'fecha_termino',
@@ -18,6 +23,7 @@ class CrearArriendoForm(forms.ModelForm):
 
         labels = {
             'id_clientepredio': 'Cliente / Predio',
+            'tipo_servicio': 'Tipo de servicio',
             'id_maquinaria': 'Maquinaria',
             'fecha_inicio': 'Fecha de inicio',
             'fecha_termino': 'Fecha de término (opcional)',
@@ -25,6 +31,7 @@ class CrearArriendoForm(forms.ModelForm):
         }
 
         widgets = {
+            'tipo_servicio': forms.Select(attrs={'class': 'form-control'}),
             'id_clientepredio': forms.Select(attrs={
                 'class': 'form-control',
                 'id': 'id_clientepredio'
@@ -63,22 +70,27 @@ class CrearArriendoForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        # Máquinas habilitadas y operativas.
-        maquinas_permitidas = Q(
-            maquina_activa=True,
-            id_estadomaquina__nombre_estado__iexact='Operativa'
-        )
+        self.maquinaria_original_id = self.instance.id_maquinaria_id
+        tipos_permitidos = Q(activo=True)
+        tipo_actual = self.instance.tipo_servicio_id
+        if self.instance.pk and tipo_actual:
+            tipos_permitidos |= Q(pk=tipo_actual)
 
-        # En edición, conservar la máquina ya asignada.
-        if self.instance.pk and self.instance.id_maquinaria_id:
-            maquinas_permitidas |= Q(
-                pk=self.instance.id_maquinaria_id
-            )
+        campo_tipo = self.fields['tipo_servicio']
+        campo_tipo.queryset = TipoServicio.objects.filter(tipos_permitidos)
+        campo_tipo.required = not self.instance.pk or tipo_actual is not None
+        self.sin_tipos_activos = not campo_tipo.queryset.exists()
 
-        self.fields['id_maquinaria'].queryset = (
-            Maquinaria.objects.filter(maquinas_permitidas)
-            .distinct()
-            .order_by('nombre_equipo')
+        tipo_elegido = str(self['tipo_servicio'].value() or '')
+        opciones = self.opciones_maquinaria.get(tipo_elegido, [])
+        campo_maquinaria = self.fields['id_maquinaria']
+        campo_maquinaria.queryset = Maquinaria.objects.filter(pk__in=[
+            opcion['id'] for opcion in opciones
+        ]).order_by('nombre_equipo', 'pk')
+        self.unidad_seleccionada = self.unidades_por_servicio.get(tipo_elegido, UnidadCobro.HECTAREA)
+        campo_maquinaria.empty_label = 'Selecciona una maquinaria'
+        campo_maquinaria.error_messages['invalid_choice'] = (
+            'Selecciona una maquinaria habilitada y compatible con el servicio.'
         )
 
         self.fields['id_clientepredio'].queryset = (
@@ -96,6 +108,52 @@ class CrearArriendoForm(forms.ModelForm):
 
         self.fields['fecha_termino'].required = False
 
+    @cached_property
+    def unidades_por_servicio(self):
+        unidades = {str(tipo.pk): tipo.unidad_cobro for tipo in self.fields['tipo_servicio'].queryset}
+        if self.instance.pk:
+            unidades[str(self.instance.tipo_servicio_id or '')] = self.instance.unidad_cobro
+        return unidades
+
+    @cached_property
+    def opciones_maquinaria(self):
+        operativas = list(Maquinaria.objects.filter(
+            maquina_activa=True, id_estadomaquina__nombre_estado__iexact='Operativa',
+        ).order_by('nombre_equipo', 'pk').values(
+            'id_maquinaria', 'nombre_equipo', 'id_tipomaquina_id', 'tarifa_hora',
+        ))
+        opciones = {}
+        original = self.instance.id_maquinaria if self.instance.pk and self.instance.id_maquinaria_id else None
+        tipo_original = str(self.instance.tipo_servicio_id or '')
+        for tipo in self.fields['tipo_servicio'].queryset.prefetch_related('tipos_maquinaria'):
+            clave = str(tipo.pk)
+            tipos_permitidos = {maquinaria.pk for maquinaria in tipo.tipos_maquinaria.all()}
+            es_horario = self.unidades_por_servicio[clave] == UnidadCobro.HORA
+            opciones[clave] = [
+                {'id': equipo['id_maquinaria'], 'nombre': equipo['nombre_equipo']}
+                for equipo in operativas
+                if equipo['id_tipomaquina_id'] in tipos_permitidos
+                and (not es_horario or (equipo['tarifa_hora'] or 0) > 0
+                     or (original and clave == tipo_original and equipo['id_maquinaria'] == original.pk))
+            ]
+
+        # Las asignaciones históricas pueden conservarse aunque el catálogo cambie.
+        if original:
+            disponibles = opciones.setdefault(tipo_original, [])
+            if not any(opcion['id'] == original.pk for opcion in disponibles):
+                disponibles.append({'id': original.pk, 'nombre': original.nombre_equipo})
+        return opciones
+
+    @property
+    def tarifa_a_aplicar(self):
+        maquinaria = self.cleaned_data['id_maquinaria']
+        if (self.instance.pk and self.maquinaria_original_id == maquinaria.pk
+                and self.instance.unidad_cobro == self.unidad_seleccionada):
+            return self.instance.tarifa_aplicada
+        if self.unidad_seleccionada == UnidadCobro.HORA:
+            return maquinaria.tarifa_hora
+        return maquinaria.tarifa_hectarea
+
     def clean(self):
         cleaned_data = super().clean()
 
@@ -111,8 +169,12 @@ class CrearArriendoForm(forms.ModelForm):
                 'La fecha de término debe ser posterior a la fecha de inicio.'
             )
 
-        # 2. Validar superficie.
-        if hectareas is not None and hectareas <= 0:
+        # 2. La superficie solo se usa al cobrar por hectárea.
+        if self.unidad_seleccionada == UnidadCobro.HORA:
+            cleaned_data['h_trabajadas'] = None
+            if maquinaria and not self.tarifa_a_aplicar:
+                self.add_error('id_maquinaria', 'Configura una tarifa por hora para esta máquina.')
+        elif hectareas is not None and hectareas <= 0:
             self.add_error(
                 'h_trabajadas',
                 'La cantidad de hectáreas debe ser mayor que cero.'
@@ -171,8 +233,10 @@ class CrearArriendoForm(forms.ModelForm):
             if arriendos_existentes.exists():
                 self.add_error(
                     'id_maquinaria',
-                    'Esta maquinaria ya tiene un arriendo '
-                    'registrado que coincide con las fechas seleccionadas.'
+                    forms.ValidationError(
+                        'Esta maquinaria ya tiene un arriendo registrado que coincide con las fechas seleccionadas.',
+                        code='reserva_superpuesta',
+                    )
                 )
 
         return cleaned_data
@@ -190,7 +254,9 @@ class CrearMaquinariaForm(forms.ModelForm):
             'id_tipomaquina',
             'id_estadomaquina',
             'tarifa_hectarea',
+            'tarifa_hora',
             'maquina_activa',
+            'foto',
         ]
 
         labels = {
@@ -199,7 +265,9 @@ class CrearMaquinariaForm(forms.ModelForm):
             'id_tipomaquina': 'Tipo de maquinaria',
             'id_estadomaquina': 'Estado de la máquina',
             'tarifa_hectarea': 'Tarifa por hectárea',
+            'tarifa_hora': 'Tarifa por hora (opcional)',
             'maquina_activa': 'Máquina activa',
+            'foto': 'Foto del equipo (opcional)',
         }
 
         widgets = {
@@ -228,6 +296,8 @@ class CrearMaquinariaForm(forms.ModelForm):
                 'step': '1'
             }),
 
+            'tarifa_hora': forms.NumberInput(attrs={'class': 'form-control', 'min': '1', 'step': '1'}),
+            'foto': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/jpeg,image/png,image/webp'}),
             'maquina_activa': forms.CheckboxInput(attrs={
                 'class': 'form-check-input'
             }),
@@ -255,6 +325,15 @@ class CrearMaquinariaForm(forms.ModelForm):
             )
 
         return nombre
+
+    def clean_foto(self):
+        foto = self.cleaned_data.get('foto')
+        if foto and hasattr(foto, 'image'):
+            if foto.image.format not in {'JPEG', 'PNG', 'WEBP'}:
+                raise forms.ValidationError('Sube una foto en formato JPEG, PNG o WebP.')
+            if foto.size > 5 * 1024 * 1024:
+                raise forms.ValidationError('La foto debe pesar como máximo 5 MB.')
+        return foto
 
     def clean_tarifa_hectarea(self):
         tarifa = self.cleaned_data['tarifa_hectarea']
@@ -331,3 +410,91 @@ class ClientePredioForm(forms.ModelForm):
             )
 
         return telefono
+
+
+class RegistrarAbonoForm(forms.Form):
+    monto = forms.DecimalField(max_digits=18, decimal_places=2, min_value=Decimal('0.01'))
+    referencia = forms.UUIDField(widget=forms.HiddenInput)
+
+
+class FiltrosCobranzaForm(forms.Form):
+    buscar = forms.CharField(label='Cliente o maquinaria', required=False, max_length=100)
+    desde = forms.DateField(label='Desde', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
+    hasta = forms.DateField(label='Hasta', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
+    estado = forms.ChoiceField(label='Estado', required=False, choices=[
+        ('', 'Todos'), ('Pendiente', 'Pendiente'), ('Parcial', 'Parcial'),
+        ('Vencido', 'Vencido'), ('Pagado', 'Pagado'), ('Sin finalizar', 'Sin finalizar'),
+    ])
+
+    def clean(self):
+        datos = super().clean()
+        desde, hasta = datos.get('desde'), datos.get('hasta')
+        if desde and hasta and desde > hasta:
+            self.add_error('hasta', 'La fecha final debe ser igual o posterior a la inicial.')
+        return datos
+
+
+class TipoServicioForm(forms.ModelForm):
+    class Meta:
+        model = TipoServicio
+        fields = ('nombre', 'activo', 'unidad_cobro', 'tipos_maquinaria')
+        labels = {'unidad_cobro': 'Unidad de cobro'}
+        widgets = {'tipos_maquinaria': forms.CheckboxSelectMultiple}
+        help_texts = {
+            'tipos_maquinaria': 'Marca los tipos de equipo que pueden realizar este trabajo.',
+        }
+        error_messages = {'nombre': {'unique': 'Ya existe un tipo de servicio con este nombre.'}}
+
+
+class RegistrarMaquinariaForm(CrearMaquinariaForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['id_tipomaquina'].empty_label = 'Selecciona un tipo'
+        estado = self.fields['id_estadomaquina']
+        if not estado.queryset.exists():
+            estado.required = False
+            estado.disabled = True
+            estado.empty_label = 'Operativa'
+            estado.help_text = 'Estado inicial para el primer registro. Puedes desmarcar Máquina activa si corresponde.'
+
+class TipoMaquinariaForm(forms.ModelForm):
+    class Meta:
+        model = TipoMaquinaria
+        fields = ('nombre_tipo',)
+        labels = {'nombre_tipo': 'Nombre del tipo'}
+
+    def clean_nombre_tipo(self):
+        nombre = self.cleaned_data['nombre_tipo']
+        if TipoMaquinaria.objects.filter(nombre_tipo__iexact=nombre).exists():
+            raise forms.ValidationError('Ya existe un tipo de maquinaria con este nombre.')
+        return nombre
+
+
+class MantencionForm(forms.ModelForm):
+    class Meta:
+        model = Mantencion
+        fields = ('fecha', 'descripcion', 'costo', 'proxima_fecha')
+        labels = {
+            'fecha': 'Fecha de mantención',
+            'descripcion': 'Descripción del trabajo realizado',
+            'costo': 'Costo (CLP)',
+            'proxima_fecha': 'Próxima mantención (opcional)',
+        }
+        widgets = {
+            'fecha': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+            'descripcion': forms.Textarea(attrs={'rows': 3}),
+            'proxima_fecha': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}),
+        }
+
+    def clean_fecha(self):
+        fecha = self.cleaned_data['fecha']
+        if fecha > timezone.localdate():
+            raise forms.ValidationError('La fecha del trabajo realizado no puede estar en el futuro.')
+        return fecha
+
+    def clean(self):
+        datos = super().clean()
+        fecha, proxima = datos.get('fecha'), datos.get('proxima_fecha')
+        if fecha and proxima and proxima < fecha:
+            self.add_error('proxima_fecha', 'La próxima mantención debe ser en la misma fecha o posterior.')
+        return datos

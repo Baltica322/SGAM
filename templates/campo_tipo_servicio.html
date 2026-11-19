@@ -1,0 +1,13 @@
+<div class="form-field">
+  {{ form.tipo_servicio.label_tag }}
+  {{ form.tipo_servicio }}
+  {{ form.tipo_servicio.errors }}
+  {% if form.sin_tipos_activos %}
+    <small>El catálogo no tiene tipos de servicio activos.</small>
+  {% endif %}
+  {% if request.user.is_staff %}
+    {% if perms.app.view_tiposervicio or perms.app.change_tiposervicio or perms.app.add_tiposervicio %}
+      <a class="tipo-servicio-link" href="{% url 'catalogo_servicios' %}">Gestionar tipos de servicio</a>
+    {% endif %}
+  {% endif %}
+</div>

@@ -118,6 +118,8 @@
                   </div>
                 </div>
 
+                {% include 'campo_tipo_servicio.html' %}
+
                 <div class="form-field">
                   <label for="{{ form.id_maquinaria.id_for_label }}">
                     {{ form.id_maquinaria.label }}
@@ -126,7 +128,8 @@
                   {{ form.id_maquinaria }} {{ form.id_maquinaria.errors }}
                 </div>
 
-                <div class="detail-card" id="maquinaria-info">
+                <div class="detail-card" id="maquinaria-info" data-maquinaria-original="{{ arriendo.id_maquinaria_id }}"
+                     data-tarifa-aplicada="{{ arriendo.tarifa_aplicada|stringformat:'d' }}" data-unidad-original="{{ arriendo.unidad_cobro }}">
                   <p class="empty-info">
                     Selecciona una maquinaria para visualizar sus
                     características.
@@ -169,7 +172,7 @@
                     </small>
                   </div>
 
-                  <div class="form-field">
+                  <div class="form-field" id="campo-hectareas">
                     <label for="{{ form.h_trabajadas.id_for_label }}">
                       {{ form.h_trabajadas.label }}
                     </label>
@@ -193,12 +196,12 @@
                 </div>
 
                 <div class="billing-row">
-                  <span>Tarifa por hectárea</span>
+                  <span id="etiqueta-tarifa">Tarifa por hectárea</span>
                   <strong id="tarifa-display">$0</strong>
                 </div>
 
                 <div class="billing-row">
-                  <span>Hectáreas</span>
+                  <span id="etiqueta-cantidad">Hectáreas</span>
                   <strong id="hectareas-display">0</strong>
                 </div>
 
@@ -228,6 +231,8 @@
       </main>
     </div>
 
-    <script src="{% static 'arriendos.js' %}"></script>
+    {{ form.opciones_maquinaria|json_script:"maquinaria-por-servicio" }}
+    {{ form.unidades_por_servicio|json_script:"unidades-por-servicio" }}
+    <script src="{% static 'arriendos.js' %}?v=3"></script>
   </body>
 </html>

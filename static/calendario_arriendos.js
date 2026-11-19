@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // CONFIGURAR BOTONES SEGÚN ESTADO
 
-    function configurarAcciones(estado, pago) {
+    function configurarAcciones(estado, pago, puedeFinalizarHorario) {
 
         const estadoActual = String(estado || '')
             .trim()
@@ -76,7 +76,7 @@ document.addEventListener('DOMContentLoaded', function () {
         );
 
         // Solo finalizar servicios en curso.
-        btnFinalizar.hidden = estadoActual !== 'en curso';
+        btnFinalizar.hidden = estadoActual !== 'en curso' && !puedeFinalizarHorario;
 
         modalEdit.hidden = ![
             'programado',
@@ -92,7 +92,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const calendario = new FullCalendar.Calendar(elemento, {
 
         locale: 'es',
-        initialView: 'dayGridMonth',
+        initialView: 'timeGridWeek',
         firstDay: 1,
         height: 'auto',
         nowIndicator: true,
@@ -146,18 +146,20 @@ document.addEventListener('DOMContentLoaded', function () {
             agregarDetalle(modalContent, 'Patente', datos.patente);
             agregarDetalle(modalContent, 'Estado', datos.estado);
             agregarDetalle(modalContent, 'Estado del pago', datos.pago);
-            agregarDetalle(modalContent, 'Hectáreas', datos.hectareas);
+            const porHora = datos.unidad === 'hora';
+            agregarDetalle(modalContent, porHora ? 'Horas trabajadas' : 'Hectáreas',
+                datos.cantidad ?? 'Por calcular');
 
             agregarDetalle(
                 modalContent,
-                'Tarifa por hectárea',
+                porHora ? 'Tarifa por hora' : 'Tarifa por hectárea',
                 formatoPesos(datos.tarifa)
             );
 
             agregarDetalle(
                 modalContent,
-                'Total estimado',
-                formatoPesos(datos.total)
+                'Total del arriendo',
+                datos.cobro_sin_finalizar ? 'Al finalizar' : formatoPesos(datos.total)
             );
 
             const opcionesFecha = {
@@ -190,7 +192,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 `/${encodeURIComponent(evento.id)}/editar/`
             );
 
-            configurarAcciones(datos.estado, datos.pago);
+            configurarAcciones(datos.estado, datos.pago, datos.puede_finalizar_horario);
 
             modal.hidden = false;
         }

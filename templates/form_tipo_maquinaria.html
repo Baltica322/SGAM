@@ -1,0 +1,26 @@
+{% extends 'tipos_maquinaria.html' %}
+{% block titulo %}Registrar tipo de maquinaria{% endblock %}
+{% block encabezado %}Registrar tipo de maquinaria{% endblock %}
+{% block descripcion %}{% endblock %}
+{% block accion %}{% endblock %}
+{% block contenido %}
+<div class="cliente-form-card">
+    <form method="post" class="cliente-form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="cliente-form-field">
+            {{ form.nombre_tipo.label_tag }}
+            {{ form.nombre_tipo }}
+            {{ form.nombre_tipo.errors }}
+        </div>
+        <div class="cliente-form-actions">
+            {% if desde_registro %}
+                <a class="clientes-btn-clear" href="{% url 'registrar_maquina' %}">Volver al registro de equipo</a>
+            {% else %}
+                <a class="clientes-btn-clear" href="{% url 'tipos_maquinaria' %}">Cancelar</a>
+            {% endif %}
+            <button type="submit" class="clientes-btn-primary">Guardar tipo</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

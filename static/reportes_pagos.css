@@ -78,3 +78,64 @@
 @media(max-width:1200px){.reportes-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.reportes-charts-grid{grid-template-columns:1fr}.reporte-chart-container{height:250px}}
 @media(max-width:600px){.reportes-stats{grid-template-columns:1fr}.reporte-stat-card strong{font-size:21px}.reportes-heading h1{font-size:23px}.reportes-section-heading h2{font-size:20px}.reporte-chart-card{padding:16px}.reporte-chart-container{height:225px}.pago-modal{padding:24px 18px}.pago-modal-actions{flex-wrap:wrap}}
+
+.reportes-filtros,
+.reportes-exportar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.reportes-filtros > span {
+    flex-basis: 100%;
+    font-weight: 600;
+}
+
+.reportes-filtros label,
+.cobranza-detalle label {
+    display: block;
+    margin-bottom: 4px;
+}
+
+.reportes-filtros input,
+.reportes-filtros select,
+.cobranza-detalle input {
+    border: 1px solid #b3c6bf;
+    border-radius: 6px;
+    padding: 8px;
+    background: #fff;
+}
+
+.reportes-filtros button {
+    padding: 8px 14px;
+    border: 0;
+    border-radius: 6px;
+    background: #105447;
+    color: #fff;
+    cursor: pointer;
+}
+
+.reportes-exportar a,
+.reportes-filtros a,
+.cobranza-detalle summary {
+    color: #105447;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.cobranza-detalle form {
+    margin-top: 8px;
+}
+
+.cobranza-detalle input {
+    width: 100%;
+    min-width: 120px;
+    margin-bottom: 6px;
+}
+
+.pago-badge.parcial {
+    background: #e8effd;
+    color: #224389;
+}

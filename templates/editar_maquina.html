@@ -6,7 +6,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Editar maquinaria | Fundo San Carlos</title>
+    <title>{% if maquina %}Editar{% else %}Registrar{% endif %} maquinaria | Fundo San Carlos</title>
     <link rel="stylesheet" href="{% static 'inicio.css' %}">
     <link rel="stylesheet" href="{% static 'maquinarias.css' %}">
 </head>
@@ -20,7 +20,7 @@
             <div class="breadcrumb">
                 Gestión de arriendos /
                 <a href="{% url 'maquinarias' %}">Maquinarias</a> /
-                <strong>Editar</strong>
+                <strong>{% if maquina %}Editar{% else %}Registrar{% endif %}</strong>
             </div>
             <div class="user-profile">
                 <div class="user-info">
@@ -42,8 +42,8 @@
                 <div class="maquinaria-heading">
                     <div>
                         <div class="page-eyebrow">GESTIÓN DE EQUIPOS</div>
-                        <h1>Editar maquinaria</h1>
-                        <p>Actualiza los datos de {{ maquina.nombre_equipo }}.</p>
+                        <h1>{% if maquina %}Editar{% else %}Registrar{% endif %} maquinaria</h1>
+                        {% if maquina %}<p>Actualiza los datos de {{ maquina.nombre_equipo }}.</p>{% endif %}
                     </div>
                     <a href="{% url 'maquinarias' %}" class="machine-action action-view">
                         Volver al inventario
@@ -51,7 +51,7 @@
                 </div>
 
                 <div class="machine-form-card">
-                    <form method="POST" class="machine-edit-form">
+                    <form method="POST" enctype="multipart/form-data" class="machine-edit-form">
                         {% csrf_token %}
 
                         {% if form.non_field_errors %}
@@ -67,6 +67,9 @@
                                         {{ campo.label }}
                                     </label>
                                     {{ campo }}
+                                    {% if not maquina and campo.name == 'id_tipomaquina' %}
+                                        <small><a href="{% url 'registrar_tipo_maquinaria' %}?origen=registro">Registrar un tipo de maquinaria</a></small>
+                                    {% endif %}
 
                                     {% if campo.help_text %}
                                         <small>{{ campo.help_text }}</small>
@@ -86,7 +89,7 @@
                                 Cancelar
                             </a>
                             <button type="submit" class="machine-save-btn">
-                                Guardar cambios
+                                {% if maquina %}Guardar cambios{% else %}Registrar maquinaria{% endif %}
                             </button>
                         </div>
                     </form>

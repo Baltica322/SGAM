@@ -1,0 +1,59 @@
+{% extends 'catalogo_servicios.html' %}
+{% load humanize %}
+
+{% block titulo %}{{ maquina.nombre_equipo }}{% endblock %}
+{% block seccion %}<a href="{% url 'maquinarias' %}">Maquinarias</a> / Ficha{% endblock %}
+{% block encabezado %}{{ maquina.nombre_equipo }}{% endblock %}
+{% block descripcion %}<p>{{ maquina.id_tipomaquina }} · {{ maquina.id_estadomaquina }}</p>{% endblock %}
+{% block accion %}
+    <a class="clientes-btn-clear" href="{% url 'mantenciones_maquina' maquina.pk %}">Mantenciones</a>
+    <a class="clientes-btn-primary" href="{% url 'editar_maquina' maquina.pk %}">Editar equipo</a>
+{% endblock %}
+{% block contenido %}
+<div class="cliente-form-card">
+    {% if maquina.foto %}
+        <img src="{% url 'foto_maquina' maquina.pk %}" alt="Foto de {{ maquina.nombre_equipo }}"
+             style="display:block; max-width:100%; max-height:340px; border-radius:12px; margin-bottom:16px">
+    {% endif %}
+    <dl class="cliente-form-grid">
+        <div><dt>Patente</dt><dd>{{ maquina.patente|default:"Sin patente" }}</dd></div>
+        <div><dt>Tarifa por hectárea</dt><dd>${{ maquina.tarifa_hectarea|intcomma }}</dd></div>
+        {% if maquina.tarifa_hora %}
+        <div><dt>Tarifa por hora</dt><dd>${{ maquina.tarifa_hora|intcomma }}</dd></div>
+        {% endif %}
+        <div><dt>Habilitación</dt><dd>{{ maquina.maquina_activa|yesno:"Habilitada,Deshabilitada" }}</dd></div>
+        <div>
+            <dt>Última mantención</dt>
+            <dd>{% if ultima_mantencion %}{{ ultima_mantencion.fecha|date:"d/m/Y" }}{% else %}Sin registros{% endif %}</dd>
+        </div>
+        {% if ultima_mantencion.proxima_fecha %}
+        <div><dt>Próxima mantención</dt><dd>{{ ultima_mantencion.proxima_fecha|date:"d/m/Y" }}</dd></div>
+        {% endif %}
+    </dl>
+</div>
+<div class="clientes-table-card">
+    <div class="clientes-table-scroll">
+        <table class="clientes-table">
+            <caption>Historial de arriendos</caption>
+            <thead><tr>
+                <th scope="col">Inicio</th><th scope="col">Cliente</th><th scope="col">Trabajo</th>
+                <th scope="col">Cantidad facturable</th><th scope="col">Estado</th>
+            </tr></thead>
+            <tbody>
+                {% for arriendo in pagina %}
+                    <tr>
+                        <td>{{ arriendo.fecha_inicio|date:"d/m/Y H:i" }}</td>
+                        <td>{{ arriendo.id_clientepredio }}</td>
+                        <td>{{ arriendo.tipo_servicio|default:"Sin clasificar" }}</td>
+                        <td>{% if arriendo.cantidad_cobrable is not None %}{{ arriendo.cantidad_cobrable|floatformat:-4 }} {{ arriendo.get_unidad_cobro_display|lower }}{% else %}—{% endif %}</td>
+                        <td>{{ arriendo.id_estadoServicio }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="clientes-empty">Este equipo todavía no tiene arriendos.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'paginacion.html' %}
+</div>
+{% endblock %}

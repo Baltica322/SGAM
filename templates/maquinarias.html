@@ -42,10 +42,9 @@
                             <h1>Maquinarias</h1>
                             <p>Inventario y estado operativo · {{ total_maquinas }} equipos registrados</p>
                         </div>
-                        <!-- Habilitar enlace al crear la ruta registrar_maquina -->
-                        <button type="button" class="btn-nueva-maquina" disabled>
-                            <span>+</span> Registrar maquinaria
-                        </button>
+                        <a class="btn-nueva-maquina" href="{% url 'registrar_maquina' %}">
+                            <span aria-hidden="true">+</span> Registrar maquinaria
+                        </a>
                     </div>
 
                     <!-- MENSAJES -->
@@ -67,8 +66,9 @@
                         </div>
                         <div class="stat-chip stat-inactive">
                             <span class="stat-dot"></span>
-                            {{ no_disponibles }} no disponibles
+                            {{ no_disponibles }} fuera de servicio
                         </div>
+                        <div class="stat-chip stat-total">{{ en_faena }} en faena</div>
                     </div>
 
                     <!-- FILTROS -->
@@ -127,7 +127,7 @@
                                                 <div class="machine-identity">
                                                     <div class="machine-icon">🚜</div>
                                                     <div class="machine-details">
-                                                        <strong>{{ maquina.nombre_equipo }}</strong>
+                                                        <strong><a href="{% url 'detalle_maquina' maquina.pk %}">{{ maquina.nombre_equipo }}</a></strong>
                                                         <span>{{ maquina.id_tipomaquina.nombre_tipo }}</span>
 
                                                         {% if not maquina.maquina_activa %}
@@ -178,11 +178,10 @@
                                 </tbody>
                             </table>
                         </div>
+                        {% include "paginacion.html" %}
                         <!-- PIE DE TABLA -->
                         <div class="inventory-table-footer">
-                            <span>Mostrando {{ maquinas|length }} de {{ total_maquinas }} maquinarias</span>
-                            <!-- Habilitar al implementar registrar_maquina -->
-                            <span>+ Agregar equipo (próximamente)</span>
+                            <span>Mostrando {{ maquinas|length }} de {{ pagina.paginator.count }} resultados</span>
                         </div>
                     </div>
                 </div>

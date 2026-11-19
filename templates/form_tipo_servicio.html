@@ -1,0 +1,43 @@
+{% extends 'catalogo_servicios.html' %}
+
+{% block titulo %}{% if tipo %}Editar tipo de servicio{% else %}Nuevo tipo de servicio{% endif %}{% endblock %}
+{% block encabezado %}{% if tipo %}Editar tipo de servicio{% else %}Nuevo tipo de servicio{% endif %}{% endblock %}
+{% block descripcion %}{% endblock %}
+{% block accion %}{% endblock %}
+{% block contenido %}
+<div class="cliente-form-card">
+    <form method="post" class="cliente-form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="cliente-form-field">
+            {{ form.nombre.label_tag }}
+            {{ form.nombre }}
+            {{ form.nombre.errors }}
+        </div>
+        <div class="cliente-form-section">
+            <label>{{ form.activo }} Disponible al registrar arriendos</label>
+            {{ form.activo.errors }}
+        </div>
+        <div class="cliente-form-field">
+            {{ form.unidad_cobro.label_tag }}
+            {{ form.unidad_cobro }}
+            {{ form.unidad_cobro.errors }}
+        </div>
+        <fieldset class="cliente-form-section">
+            <legend>{{ form.tipos_maquinaria.label }}</legend>
+            <p>{{ form.tipos_maquinaria.help_text }}</p>
+            {% if form.tipos_maquinaria.field.queryset.exists %}
+                {{ form.tipos_maquinaria }}
+            {% else %}
+                <p>Primero registra los tipos de equipo en Tipos de maquinaria.</p>
+                <a href="{% url 'tipos_maquinaria' %}">Ver tipos de maquinaria</a>
+            {% endif %}
+            {{ form.tipos_maquinaria.errors }}
+        </fieldset>
+        <div class="cliente-form-actions">
+            <a class="clientes-btn-clear" href="{% url 'catalogo_servicios' %}">Cancelar</a>
+            <button type="submit" class="clientes-btn-primary">Guardar</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

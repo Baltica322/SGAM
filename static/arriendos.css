@@ -526,3 +526,10 @@
         flex: 1;
     }
 }
+
+
+.tipo-servicio-link {
+    color: #105447;
+    font-weight: 600;
+    text-underline-offset: 3px;
+}

@@ -8,6 +8,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const urlDatos = formulario.dataset.url;
 
     const clienteSelect = document.getElementById('id_clientepredio');
+    const tipoServicio = document.getElementById('id_tipo_servicio');
+    const opcionesPorServicio = JSON.parse(document.getElementById('maquinaria-por-servicio').textContent);
+    const unidadesPorServicio = JSON.parse(document.getElementById('unidades-por-servicio').textContent);
+    const porHora = () => unidadesPorServicio[tipoServicio.value] === 'hora';
     const maquinariaSelect = document.getElementById('id_maquinaria');
     const hectareasInput = document.getElementById('id_h_trabajadas');
 
@@ -74,12 +78,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const total = tarifaActual * hectareas;
 
+        const horario = porHora();
+        document.getElementById('campo-hectareas').hidden = horario;
+        hectareasInput.disabled = horario;
+        document.getElementById('etiqueta-tarifa').textContent = horario ? 'Tarifa por hora' : 'Tarifa por hectárea';
+        document.getElementById('etiqueta-cantidad').textContent = horario ? 'Horas trabajadas' : 'Hectáreas';
         tarifaDisplay.textContent = formatoPesos(tarifaActual);
 
         hectareasDisplay.textContent =
-            hectareas.toLocaleString('es-CL');
+            horario ? 'Al finalizar' : hectareas.toLocaleString('es-CL');
 
-        totalDisplay.textContent = formatoPesos(total);
+        totalDisplay.textContent = horario ? 'Por calcular' : formatoPesos(total);
     }
 
     // Obtener información del cliente y maquinaria
@@ -142,7 +151,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 const m = datos.maquinaria;
 
-                tarifaActual = Number(m.tarifa) || 0;
+                const maquinariaOriginal = maquinariaInfo.dataset.maquinariaOriginal;
+                const unidad = porHora() ? 'hora' : 'hectarea';
+                const conservarTarifa = maquinariaSelect.value === maquinariaOriginal
+                    && maquinariaInfo.dataset.unidadOriginal === unidad;
+                const tarifa = conservarTarifa
+                    ? maquinariaInfo.dataset.tarifaAplicada
+                    : (porHora() ? m.tarifa_hora : m.tarifa);
+                tarifaActual = Number(tarifa) || 0;
 
                 crearDetalle(maquinariaInfo, [
                     ['Nombre del equipo', m.nombre],
@@ -189,6 +205,29 @@ document.addEventListener('DOMContentLoaded', function () {
             actualizarTotal();
         }
     }
+
+
+    function filtrarMaquinaria() {
+        const seleccion = maquinariaSelect.value;
+        const opciones = opcionesPorServicio[tipoServicio.value] || [];
+        let texto = 'Selecciona una maquinaria';
+        if (!opciones.length) {
+            texto = tipoServicio.value
+                ? (porHora() ? 'No hay maquinaria compatible con tarifa por hora' : 'No hay maquinaria compatible y operativa')
+                : 'Selecciona primero un tipo de servicio';
+        }
+        maquinariaSelect.replaceChildren(new Option(texto, ''));
+        for (const equipo of opciones) {
+            const id = String(equipo.id);
+            maquinariaSelect.add(new Option(equipo.nombre, id, false, id === seleccion));
+        }
+    }
+
+    tipoServicio.addEventListener('change', () => {
+        filtrarMaquinaria();
+        actualizarDatos();
+    });
+    filtrarMaquinaria();
 
     // Eventos de selección y escritura
     clienteSelect.addEventListener('change', actualizarDatos);

@@ -1,0 +1,25 @@
+{% extends 'catalogo_servicios.html' %}
+{% block titulo %}Tipos de maquinaria{% endblock %}
+{% block seccion %}Tipos de maquinaria{% endblock %}
+{% block encabezado %}Tipos de maquinaria{% endblock %}
+{% block descripcion %}<p>Selecciona estos tipos al registrar equipos en el inventario.</p>{% endblock %}
+{% block accion %}
+<a class="clientes-btn-primary" href="{% url 'registrar_tipo_maquinaria' %}">Registrar tipo</a>
+{% endblock %}
+{% block contenido %}
+<div class="clientes-table-card">
+    <div class="clientes-table-scroll">
+        <table class="clientes-table">
+            <thead><tr><th scope="col">Tipo de maquinaria</th></tr></thead>
+            <tbody>
+                {% for tipo in pagina %}
+                    <tr><td>{{ tipo.nombre_tipo }}</td></tr>
+                {% empty %}
+                    <tr><td class="clientes-empty">Todavía no hay tipos de maquinaria registrados.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'paginacion.html' %}
+</div>
+{% endblock %}

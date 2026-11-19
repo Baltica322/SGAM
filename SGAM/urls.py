@@ -59,6 +59,14 @@ urlpatterns = [
         views.eventos_arriendos,
         name='eventos_arriendos'
     ),
+    path('tipos-de-maquinaria/', views.tipos_maquinaria, name='tipos_maquinaria'),
+    path('tipos-de-maquinaria/registrar/', views.registrar_tipo_maquinaria, name='registrar_tipo_maquinaria'),
+    path('maquinarias/registrar/', views.guardar_maquina, name='registrar_maquina'),
+
+    path('maquinarias/<int:maquina_id>/', views.detalle_maquina, name='detalle_maquina'),
+    path('maquinarias/<int:maquina_id>/mantenciones/', views.mantenciones_maquina, name='mantenciones_maquina'),
+    path('maquinarias/<int:maquina_id>/foto/', views.foto_maquina, name='foto_maquina'),
+
     # Inventario de maquinaria
     path(
         'maquinarias/',
@@ -69,7 +77,7 @@ urlpatterns = [
 # Editar maquinaria
     path(
         'maquinarias/<int:maquina_id>/editar/',
-        views.editar_maquina,
+        views.guardar_maquina,
         name='editar_maquina'
     ),
 
@@ -108,6 +116,12 @@ urlpatterns = [
         views.eliminar_cliente,
         name='eliminar_cliente'
     ),
+
+    path('tipos-de-servicio/', views.catalogo_servicios, name='catalogo_servicios'),
+    path('tipos-de-servicio/nuevo/', views.guardar_tipo_servicio, name='crear_tipo_servicio'),
+    path('tipos-de-servicio/<int:tipo_id>/editar/', views.guardar_tipo_servicio, name='editar_tipo_servicio'),
+
+    path('cobranza/', views.reportes_pagos, {'cobranza': True}, name='cobranza'),
 
     path(
     'reportes-pagos/',

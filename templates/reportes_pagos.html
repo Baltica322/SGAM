@@ -69,14 +69,25 @@
                             ADMINISTRACIÓN FINANCIERA
                         </span>
 
-                        <h1>Reportes y pagos</h1>
+                        <h1>{% if cobranza %}Cobranza{% else %}Reportes financieros{% endif %}</h1>
 
-                        <p>
-                            Consulta los ingresos generados y
-                            controla los pagos de los arriendos.
-                        </p>
                     </div>
                 </div>
+
+                <form method="get" class="reportes-filtros">
+                    <span>Fecha de inicio del arriendo</span>
+                    {{ filtros.as_div }}
+                    <button type="submit">Filtrar</button>
+                    <a href="{{ request.path }}">Limpiar filtros</a>
+                </form>
+                {% if not cobranza %}
+                    <nav class="reportes-exportar" aria-label="Exportar reportes">
+                        <a href="{% querystring exportar='pdf' pagina=None %}">Descargar reporte PDF</a>
+                        <a href="{% querystring exportar='detalle' pagina=None %}">Descargar detalle CSV</a>
+                        <a href="{% querystring exportar='maquinaria' pagina=None %}">Descargar por maquinaria CSV</a>
+                        <a href="{% querystring exportar='mensual' pagina=None %}">Descargar mensual CSV</a>
+                    </nav>
+                {% endif %}
 
                 <!-- INDICADORES -->
                 <div class="reportes-stats">
@@ -85,7 +96,7 @@
                         <span>Total facturado</span>
 
                         <strong>
-                            ${{ total_facturado|floatformat:0|intcomma }}
+                            ${{ total_facturado|floatformat:-2|intcomma }}
                         </strong>
 
                         <small>Arriendos registrados</small>
@@ -95,7 +106,7 @@
                         <span>Total recaudado</span>
 
                         <strong class="stat-success">
-                            ${{ total_recaudado|floatformat:0|intcomma }}
+                            ${{ total_recaudado|floatformat:-2|intcomma }}
                         </strong>
 
                         <small>{{ cantidad_pagados }} pagos realizados</small>
@@ -105,7 +116,7 @@
                         <span>Total pendiente</span>
 
                         <strong class="stat-warning">
-                            ${{ total_pendiente|floatformat:0|intcomma }}
+                            ${{ total_pendiente|floatformat:-2|intcomma }}
                         </strong>
 
                         <small>{{ cantidad_pendientes }} pagos pendientes</small>
@@ -115,7 +126,7 @@
                         <span>Total vencido</span>
 
                         <strong class="stat-danger">
-                            ${{ total_vencido|floatformat:0|intcomma }}
+                            ${{ total_vencido|floatformat:-2|intcomma }}
                         </strong>
 
                         <small>{{ cantidad_vencidos }} pagos vencidos</small>
@@ -128,7 +139,7 @@
 
                     <div class="reportes-table-heading">
                         <div>
-                            <h2>Control de pagos</h2>
+                            <h2>{% if cobranza %}Control de pagos{% else %}Detalle por arriendo{% endif %}</h2>
 
                             <p>
                                 Seguimiento financiero de los arriendos.
@@ -146,8 +157,10 @@
                                     <th>FECHA INICIO</th>
                                     <th>VENCIMIENTO</th>
                                     <th>MONTO</th>
+                                    <th>RECIBIDO</th>
+                                    <th>SALDO</th>
                                     <th>ESTADO</th>
-                                    <th>ACCIONES</th>
+                                    {% if cobranza %}<th>PAGOS</th>{% endif %}
                                 </tr>
                             </thead>
 
@@ -160,7 +173,7 @@
                                         <strong>{{ registro.cliente }}</strong>
                                     </td>
 
-                                    <td>{{ registro.maquinaria }}</td>
+                                    <td>{{ registro.maquinaria }}<br><small>Por {{ registro.unidad|lower }}</small></td>
 
                                     <td>
                                         {{ registro.fecha_inicio|date:"d/m/Y" }}
@@ -174,57 +187,48 @@
                                         {% endif %}
                                     </td>
 
-                                    <td class="reporte-monto">
-                                        ${{ registro.monto|floatformat:0|intcomma }}
-                                    </td>
-
+                                    <td class="reporte-monto">${{ registro.monto|floatformat:-2|intcomma }}</td>
+                                    <td>${{ registro.recibido|floatformat:-2|intcomma }}</td>
+                                    <td>${{ registro.saldo|floatformat:-2|intcomma }}</td>
                                     <td>
-                                        {% if registro.estado == 'Pagado' %}
-                                            <span class="pago-badge pagado">
-                                                Pagado
-                                            </span>
-
-                                        {% elif registro.estado == 'Vencido' %}
-                                            <span class="pago-badge vencido">
-                                                Vencido
-                                            </span>
-
-                                        {% else %}
-                                            <span class="pago-badge pendiente">
-                                                Pendiente
-                                            </span>
-                                        {% endif %}
-                                    </td>              
-                                <td>
-                                    {% if registro.pagado %}
-
-                                        <span class="pago-completado">
-                                            ✓ Pagado
-                                        </span>
-
-                                    {% else %}
-
-                                        <button
-                                            type="button"
-                                            class="btn-registrar-pago"
-                                            data-pago-url="{% url 'registrar_pago' registro.id %}"
-                                            data-cliente="{{ registro.cliente }}"
-                                            data-monto="{{ registro.monto|floatformat:0|intcomma }}"
-                                            onclick="abrirModalPago(this)">
-
-                                            Registrar pago
-
-                                        </button>
-
+                                        <span class="pago-badge {{ registro.estado|lower }}">{{ registro.estado }}</span>
+                                    </td>
+                                    {% if cobranza %}
+                                    <td>
+                                        {% if registro.saldo > 0 or registro.abonos %}
+                                        <details class="cobranza-detalle">
+                                            <summary>{% if registro.saldo > 0 %}Registrar pago{% else %}Ver pagos{% endif %}</summary>
+                                            {% if registro.saldo > 0 %}
+                                            <form method="post" action="{% url 'registrar_pago' registro.id %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="referencia" value="{{ registro.referencia }}">
+                                                <label for="monto-{{ registro.id }}">Monto recibido (CLP)</label>
+                                                <input id="monto-{{ registro.id }}" type="number" name="monto"
+                                                       min="0.01" max="{{ registro.saldo|floatformat:'2u' }}"
+                                                       step="0.01" required>
+                                                <button class="btn-registrar-pago" type="submit">Guardar pago</button>
+                                            </form>
+                                            {% endif %}
+                                            {% if registro.abonos %}
+                                            <ul>
+                                                {% for abono in registro.abonos %}
+                                                <li>${{ abono.monto|floatformat:-2|intcomma }}
+                                                    · {{ abono.registrado_en|date:"d/m/Y H:i" }}
+                                                    · {{ abono.registrado_por.get_username }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                            {% endif %}
+                                        </details>
+                                        {% elif registro.pagado %}Pago histórico{% elif registro.estado == "Sin finalizar" %}Disponible al finalizar{% else %}Sin monto por cobrar{% endif %}
+                                    </td>
                                     {% endif %}
-                                </td>
                                 </tr>
 
                                 {% empty %}
 
                                 <tr>
-                                    <td colspan="7" class="reportes-empty">
-                                        No existen arriendos registrados.
+                                    <td colspan="{% if cobranza %}9{% else %}8{% endif %}" class="reportes-empty">
+                                        No hay arriendos para estos filtros.
                                     </td>
                                 </tr>
 
@@ -233,12 +237,14 @@
                             </tbody>
                         </table>
                     </div> <!-- /reportes-table-scroll -->
+                    {% include "paginacion.html" %}
                 </div> <!-- /reportes-table-card -->
 
                 <!-- =====================================
                             REPORTES COMPARATIVOS
                             ===================================== -->
 
+                {% if not cobranza %}
                         <section class="reportes-comparativos">
 
                             <div class="reportes-section-heading">
@@ -311,15 +317,15 @@
                                                 <td>{{ item.cantidad }}</td>
 
                                                 <td>
-                                                    ${{ item.facturado|floatformat:0|intcomma }}
+                                                    ${{ item.facturado|floatformat:-2|intcomma }}
                                                 </td>
 
                                                 <td class="reporte-valor-pagado">
-                                                    ${{ item.recaudado|floatformat:0|intcomma }}
+                                                    ${{ item.recaudado|floatformat:-2|intcomma }}
                                                 </td>
 
                                                 <td class="reporte-valor-pendiente">
-                                                    ${{ item.pendiente|floatformat:0|intcomma }}
+                                                    ${{ item.pendiente|floatformat:-2|intcomma }}
                                                 </td>
                                             </tr>
 
@@ -364,15 +370,15 @@
                                                 <td>{{ item.cantidad }}</td>
 
                                                 <td>
-                                                    ${{ item.facturado|floatformat:0|intcomma }}
+                                                    ${{ item.facturado|floatformat:-2|intcomma }}
                                                 </td>
 
                                                 <td class="reporte-valor-pagado">
-                                                    ${{ item.recaudado|floatformat:0|intcomma }}
+                                                    ${{ item.recaudado|floatformat:-2|intcomma }}
                                                 </td>
 
                                                 <td class="reporte-valor-pendiente">
-                                                    ${{ item.pendiente|floatformat:0|intcomma }}
+                                                    ${{ item.pendiente|floatformat:-2|intcomma }}
                                                 </td>
                                             </tr>
 
@@ -389,125 +395,14 @@
                             </div>
 
                         </section>
+                {% endif %}
 
             </div>
         </div>
 
     </main>
 </div>
-<!-- MODAL CONFIRMAR PAGO -->
-<div id="modalPago" class="pago-modal-overlay" hidden>
-
-    <div class="pago-modal"
-         role="dialog"
-         aria-modal="true"
-         aria-labelledby="tituloModalPago">
-
-        <div class="pago-modal-icon">
-            ✓
-        </div>
-
-        <h2 id="tituloModalPago">Confirmar pago</h2>
-
-        <p>
-            ¿Confirmas que recibiste el pago completo
-            de este arriendo?
-        </p>
-
-        <div class="pago-modal-details">
-
-            <div>
-                <span>Cliente</span>
-                <strong id="pagoCliente"></strong>
-            </div>
-
-            <div>
-                <span>Monto recibido</span>
-                <strong class="pago-modal-monto"
-                        id="pagoMonto"></strong>
-            </div>
-
-        </div>
-
-        <p class="pago-modal-note">
-            Se registrará la fecha actual y el arriendo
-            quedará marcado como Pagado.
-        </p>
-
-        <div class="pago-modal-actions">
-
-            <button type="button"
-                    class="pago-modal-cancel"
-                    onclick="cerrarModalPago()">
-                Cancelar
-            </button>
-
-            <form id="formRegistrarPago" method="POST">
-                {% csrf_token %}
-
-                <button type="submit"
-                        class="pago-modal-confirm">
-                    Confirmar pago
-                </button>
-            </form>
-
-        </div>
-
-    </div>
-
-</div>
-<script>
-    const modalPago = document.getElementById('modalPago');
-    const formRegistrarPago = document.getElementById('formRegistrarPago');
-
-    let botonPagoAnterior = null;
-
-    function abrirModalPago(boton) {
-        botonPagoAnterior = boton;
-
-        formRegistrarPago.action = boton.dataset.pagoUrl;
-
-        document.getElementById('pagoCliente').textContent =
-            boton.dataset.cliente;
-
-        document.getElementById('pagoMonto').textContent =
-            '$' + boton.dataset.monto;
-
-        modalPago.hidden = false;
-
-        modalPago.querySelector('.pago-modal-cancel').focus();
-    }
-
-    function cerrarModalPago() {
-        modalPago.hidden = true;
-
-        if (botonPagoAnterior) {
-            botonPagoAnterior.focus();
-        }
-    }
-
-    modalPago.addEventListener('click', function(evento) {
-        if (evento.target === modalPago) {
-            cerrarModalPago();
-        }
-    });
-
-    document.addEventListener('keydown', function(evento) {
-        if (evento.key === 'Escape' && !modalPago.hidden) {
-            cerrarModalPago();
-        }
-    });
-
-    formRegistrarPago.addEventListener('submit', function() {
-        const boton = formRegistrarPago.querySelector(
-            'button[type="submit"]'
-        );
-
-        boton.disabled = true;
-        boton.textContent = 'Registrando...';
-    });
-</script>
-
+{% if not cobranza %}
 <!-- DATOS DE DJANGO PARA LOS GRÁFICOS -->
 {{ grafico_maquinarias|json_script:"datos-grafico-maquinarias" }}
 {{ grafico_mensual|json_script:"datos-grafico-mensual" }}
@@ -515,223 +410,7 @@
 <!-- CHART.JS -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
 
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-
-    const datosMaquinarias = JSON.parse(
-        document.getElementById('datos-grafico-maquinarias').textContent
-    );
-
-    const datosMensuales = JSON.parse(
-        document.getElementById('datos-grafico-mensual').textContent
-    );
-
-    if (typeof Chart === 'undefined') {
-        console.error('No se pudo cargar Chart.js');
-        return;
-    }
-
-    const formatoCLP = new Intl.NumberFormat('es-CL', {
-        style: 'currency',
-        currency: 'CLP',
-        maximumFractionDigits: 0
-    });
-
-    
-    const opcionesComunes = {
-        responsive: true,
-        maintainAspectRatio: false,
-
-        layout: {
-            padding: {
-                top: 8,
-                right: 8,
-                bottom: 0,
-                left: 0
-            }
-        },
-
-        plugins: {
-            legend: {
-                position: 'bottom',
-                labels: {
-                    color: '#64786c',
-                    font: {
-                        size: 11
-                    },
-                    boxWidth: 11,
-                    boxHeight: 11,
-                    padding: 16,
-                    usePointStyle: true,
-                    pointStyle: 'circle'
-                }
-            },
-
-            tooltip: {
-                backgroundColor: '#17382b',
-                titleColor: '#ffffff',
-                bodyColor: '#ffffff',
-                padding: 12,
-                cornerRadius: 8,
-                callbacks: {
-                    label: function(contexto) {
-                        return contexto.dataset.label + ': ' +
-                            formatoCLP.format(contexto.parsed.y);
-                    }
-                }
-            }
-        },
-
-        scales: {
-            x: {
-                grid: {
-                    display: false
-                },
-                border: {
-                    display: false
-                },
-                ticks: {
-                    color: '#7b8e83',
-                    font: {
-                        size: 11
-                    },
-                    maxRotation: 0,
-                    autoSkip: true
-                }
-            },
-
-            y: {
-                beginAtZero: true,
-                border: {
-                    display: false,
-                    dash: [4, 4]
-                },
-                grid: {
-                    color: '#edf1ed'
-                },
-                ticks: {
-                    color: '#7b8e83',
-                    font: {
-                        size: 10
-                    },
-                    maxTicksLimit: 5,
-                    callback: function(valor) {
-                        if (valor >= 1000000) {
-                            return '$' + (valor / 1000000)
-                                .toLocaleString('es-CL', {
-                                    maximumFractionDigits: 1
-                                }) + 'M';
-                        }
-
-                        if (valor >= 1000) {
-                            return '$' + (valor / 1000)
-                                .toLocaleString('es-CL', {
-                                    maximumFractionDigits: 0
-                                }) + ' mil';
-                        }
-
-                        return '$' + valor;
-                    }
-                }
-            }
-        }
-    };
-
-    // GRÁFICO POR MAQUINARIA
-    new Chart(
-        document.getElementById('graficoMaquinarias'),
-        {
-            type: 'bar',
-            data: {
-                labels: datosMaquinarias.map(
-                    item => item.maquinaria
-                ),
-                datasets: [
-                    {
-                        label: 'Facturado',
-                        data: datosMaquinarias.map(
-                            item => item.facturado
-                        ),
-                        backgroundColor: '#2b6046',
-                        borderRadius: 5,
-                        maxBarThickness: 65,
-                    },
-                    {
-                        label: 'Recaudado',
-                        data: datosMaquinarias.map(
-                            item => item.recaudado
-                        ),
-                        backgroundColor: '#60a5fa',
-                        borderRadius: 5
-                    }
-                ]
-            },
-            options: opcionesComunes
-        }
-    );
-    
-    // =====================================
-    // GRÁFICO MENSUAL
-    // =====================================
-
-    const unSoloMes = datosMensuales.length <= 1;
-
-    new Chart(
-        document.getElementById('graficoMensual'),
-        {
-            type: unSoloMes ? 'bar' : 'line',
-
-            data: {
-                labels: datosMensuales.map(
-                    item => item.mes
-                ),
-
-                datasets: [
-                    {
-                        label: 'Facturado',
-
-                        data: datosMensuales.map(
-                            item => item.facturado
-                        ),
-
-                        backgroundColor: '#2b6046',
-                        borderColor: '#2b6046',
-
-                        borderWidth: 2,
-                        borderRadius: 6,
-                        maxBarThickness: 55,
-
-                        tension: 0.3,
-                        pointRadius: 4,
-                        pointHoverRadius: 6
-                    },
-                    {
-                        label: 'Recaudado',
-
-                        data: datosMensuales.map(
-                            item => item.recaudado
-                        ),
-
-                        backgroundColor: '#60a5fa',
-                        borderColor: '#60a5fa',
-
-                        borderWidth: 2,
-                        borderRadius: 6,
-                        maxBarThickness: 55,
-
-                        tension: 0.3,
-                        pointRadius: 4,
-                        pointHoverRadius: 6
-                    }
-                ]
-            },
-
-            options: opcionesComunes
-        }
-    );
-
-
-});
-</script>
+<script src="{% static 'reportes_financieros.js' %}"></script>
+{% endif %}
 </body>
 </html>

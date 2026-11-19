@@ -82,6 +82,11 @@
                     </div>
 
                     <div class="clientes-stat-card">
+                        <span>Clientes con arriendos</span>
+                        <strong>{{ clientes_con_arriendos }}</strong>
+                    </div>
+
+                    <div class="clientes-stat-card">
                         <span>Resultados de búsqueda</span>
                         <strong>{{ total_filtrados }}</strong>
                     </div>
@@ -171,6 +176,7 @@
                             </tbody>
                         </table>
                     </div>
+                        {% include "paginacion.html" %}
                 </div>
 
             </div>

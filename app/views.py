@@ -1,19 +1,26 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from datetime import timedelta
-from django.http import JsonResponse
-from django.db.models import Q, Count
+import csv
+from datetime import datetime, time, timedelta
+from uuid import uuid4
+
+from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+from django.urls import reverse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
+from django.db.models import Q, Count, Sum
 from django.db import transaction
 
 from django.utils import timezone
 from django.db.models import Exists, OuterRef
 
 from django.shortcuts import get_object_or_404
-from django.db.models.deletion import RestrictedError
+from django.db.models.deletion import ProtectedError, RestrictedError
 from django.views.decorators.http import require_POST
 from django.utils.dateparse import parse_datetime
 from .utils import actualizar_estados_arriendos
+from .reportes_pdf import generar_pdf_cobranza
 
 from collections import defaultdict
 from decimal import Decimal
@@ -24,10 +31,13 @@ from .models import (
     ClientePredio,
     Maquinaria,
     TipoMaquinaria,
-    Servicio,
+    Servicio, Abono, TipoServicio, UnidadCobro,
     EstadoMaquina
 )
-from .forms import CrearArriendoForm, CrearMaquinariaForm, ClientePredioForm
+from .forms import (
+    CrearArriendoForm, CrearMaquinariaForm, RegistrarMaquinariaForm, ClientePredioForm,
+    FiltrosCobranzaForm, RegistrarAbonoForm, TipoServicioForm, TipoMaquinariaForm, MantencionForm,
+)
 
 
 @login_required
@@ -35,7 +45,14 @@ def inicio(request):
     actualizar_estados_arriendos()
 
     ahora = timezone.now()
-    inicio_mes = ahora.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    fecha_local = timezone.localdate(ahora)
+    mes_actual = fecha_local.replace(day=1)
+    mes_anterior = (mes_actual - timedelta(days=1)).replace(day=1)
+    mes_siguiente = (mes_actual + timedelta(days=32)).replace(day=1)
+    lunes = fecha_local - timedelta(days=fecha_local.weekday())
+
+    def medianoche(fecha):
+        return timezone.make_aware(datetime.combine(fecha, time.min))
     limite_proximos = ahora + timedelta(days=7)
 
     # 1. Arriendos vigentes ahora mismo (en faena)
@@ -69,24 +86,30 @@ def inicio(request):
         Q(maquina_activa=False) | ~Q(id_estadomaquina__nombre_estado__iexact='Operativa')
     ).count()
 
-    # 3. KPIs de operación
-    arriendos_mes = Servicio.objects.filter(
-        fecha_inicio__gte=inicio_mes
-    ).exclude(
-        id_estadoServicio__nombre_estado__iexact='Cancelado'
-    ).count()
+    # Períodos contados por fecha de inicio, en la zona horaria local.
+    arriendos = Servicio.objects.exclude(id_estadoServicio__nombre_estado__iexact='Cancelado')
+    indicadores = arriendos.aggregate(
+        arriendos_mes=Count('pk', filter=Q(
+            fecha_inicio__gte=medianoche(mes_actual), fecha_inicio__lt=medianoche(mes_siguiente),
+        )),
+        arriendos_mes_anterior=Count('pk', filter=Q(
+            fecha_inicio__gte=medianoche(mes_anterior), fecha_inicio__lt=medianoche(mes_actual),
+        )),
+        arriendos_semana=Count('pk', filter=Q(
+            fecha_inicio__gte=medianoche(lunes), fecha_inicio__lt=medianoche(lunes + timedelta(days=7)),
+        )),
+    )
+    uso_equipos = Maquinaria.objects.filter(maquina_activa=True).annotate(
+        total_usos=Count('servicio', filter=Q(
+            servicio__fecha_inicio__lte=ahora,
+            servicio__id_estadoServicio__in=EstadoServicio.objects.exclude(nombre_estado__iexact='Cancelado'),
+        ))
+    )
+    mas_usada = uso_equipos.filter(total_usos__gt=0).order_by('-total_usos', 'nombre_equipo', 'pk').first()
+    menos_usada = uso_equipos.order_by('total_usos', 'nombre_equipo', 'pk').first()
 
-    maquina_mas_usada_obj = (
-        Servicio.objects.exclude(id_estadoServicio__nombre_estado__iexact='Cancelado')
-        .values('id_maquinaria__nombre_equipo')
-        .annotate(total_usos=Count('id_servicio'))
-        .order_by('-total_usos')
-        .first()
-    )
-    maquina_top = (
-        f"{maquina_mas_usada_obj['id_maquinaria__nombre_equipo']} ({maquina_mas_usada_obj['total_usos']})"
-        if maquina_mas_usada_obj else "Sin registros aún"
-    )
+    def mostrar_uso(equipo):
+        return f'{equipo.nombre_equipo} ({equipo.total_usos})' if equipo else 'Sin registros'
 
     # 4. Alertas de impago (plazo de 30 días vencido)
     servicios_impagos = Servicio.objects.select_related(
@@ -100,12 +123,14 @@ def inicio(request):
         id_estadopago__nombre_estado__iexact='Pagado'
     ).filter(
         fecha_vencimiento_pago__lt=ahora
-    ).order_by('fecha_vencimiento_pago')
+    ).annotate(abonado=Sum('abonos__monto')).order_by('fecha_vencimiento_pago')
 
     alertas_impago = []
     monto_vencido_total = Decimal('0')
     for s in servicios_impagos:
-        monto = Decimal(str(s.total_arriendo))
+        monto = s.total_arriendo - (s.abonado or 0)
+        if monto <= 0:
+            continue
         monto_vencido_total += monto
         dias_atraso = max((ahora.date() - timezone.localtime(s.fecha_vencimiento_pago).date()).days, 1)
         alertas_impago.append({
@@ -133,9 +158,14 @@ def inicio(request):
     ).exclude(
         id_estadopago__nombre_estado__iexact='Pagado'
     ).filter(
+        Q(unidad_cobro=UnidadCobro.HECTAREA, h_trabajadas__gt=0)
+        | Q(unidad_cobro=UnidadCobro.HORA, id_estadoServicio__nombre_estado__iexact='Finalizado'),
         fecha_vencimiento_pago__gte=ahora,
-        fecha_vencimiento_pago__lte=limite_proximos
-    ).order_by('fecha_vencimiento_pago')[:2]
+        fecha_vencimiento_pago__lte=limite_proximos,
+        tarifa_aplicada__gt=0,
+    ).select_related('id_estadoServicio').annotate(abonado=Sum('abonos__monto')).order_by('fecha_vencimiento_pago', 'pk')[:2]
+    for cobro in cobros_por_vencer:
+        cobro.saldo_pendiente = cobro.total_arriendo - (cobro.abonado or 0)
 
     maquinas_taller = Maquinaria.objects.select_related(
         'id_estadomaquina'
@@ -148,8 +178,9 @@ def inicio(request):
         'maquinas_disponibles': maquinas_disponibles,
         'en_faena': en_faena,
         'en_mantencion': en_mantencion,
-        'arriendos_mes': arriendos_mes,
-        'maquina_top': maquina_top,
+        **indicadores,
+        'maquina_top': mostrar_uso(mas_usada),
+        'maquina_menos_usada': mostrar_uso(menos_usada),
         'alertas_impago': alertas_impago[:4],
         'total_vencidos_count': len(alertas_impago),
         'monto_vencido_total': monto_vencido_total,
@@ -171,9 +202,8 @@ def registrar_arriendo(request):
 
             arriendo.id_usuario = request.user
 
-            arriendo.tarifa_aplicada = (
-                arriendo.id_maquinaria.tarifa_hectarea
-            )
+            arriendo.tarifa_aplicada = form.tarifa_a_aplicar
+            arriendo.unidad_cobro = form.unidad_seleccionada
 
             estado_servicio, _ = EstadoServicio.objects.get_or_create(
                 nombre_estado='Programado'
@@ -203,7 +233,8 @@ def registrar_arriendo(request):
     else:
         form = CrearArriendoForm()
 
-    return render(request, 'registrar_arriendo.html', {'form': form})
+    estado_http = 409 if form.has_error('id_maquinaria', 'reserva_superpuesta') else 200
+    return render(request, 'registrar_arriendo.html', {'form': form}, status=estado_http)
 
 @login_required
 def arriendos(request):
@@ -213,14 +244,16 @@ def arriendos(request):
     # Obtener parámetros del buscador
     busqueda = request.GET.get('buscar', '').strip()
     estado_id = request.GET.get('estado', '').strip()
+    tipo_servicio = request.GET.get('tipo_servicio', '').strip()
 
     # Consulta principal
     lista_arriendos = Servicio.objects.select_related(
+        'tipo_servicio',
         'id_clientepredio',
         'id_maquinaria',
         'id_estadoServicio',
         'id_estadopago'
-    )
+    ).annotate(tiene_abonos=Exists(Abono.objects.filter(servicio_id=OuterRef('pk'))))
 
     # Indicadores generales, sin aplicar filtros
     total_arriendos = lista_arriendos.count()
@@ -233,14 +266,15 @@ def arriendos(request):
         id_estadoServicio__nombre_estado__iexact='Finalizado'
     ).count()
 
-    # Buscar por cliente, predio o maquinaria
+    # Buscar por cliente, predio, maquinaria o tipo de servicio
     if busqueda:
         lista_arriendos = lista_arriendos.filter(
             Q(id_clientepredio__nombre__icontains=busqueda) |
             Q(id_clientepredio__apellido__icontains=busqueda) |
             Q(id_clientepredio__direccion_predio__icontains=busqueda) |
             Q(id_maquinaria__nombre_equipo__icontains=busqueda) |
-            Q(id_maquinaria__patente__icontains=busqueda)
+            Q(id_maquinaria__patente__icontains=busqueda) |
+            Q(tipo_servicio__nombre__icontains=busqueda)
         )
 
     # Filtrar por estado del servicio
@@ -249,27 +283,37 @@ def arriendos(request):
             id_estadoServicio_id=int(estado_id)
         )
 
-    lista_arriendos = lista_arriendos.order_by('-fecha_inicio')
+    if tipo_servicio == 'sin-clasificar':
+        lista_arriendos = lista_arriendos.filter(tipo_servicio__isnull=True)
+    elif tipo_servicio.isascii() and tipo_servicio.isdecimal() and len(tipo_servicio) <= 19:
+        lista_arriendos = lista_arriendos.filter(tipo_servicio_id=int(tipo_servicio))
+
+    pagina = Paginator(lista_arriendos.order_by('-fecha_inicio', '-pk'), 15).get_page(request.GET.get('pagina'))
 
     # Estados disponibles para el filtro
     estados = EstadoServicio.objects.all().order_by('nombre_estado')
 
     contexto = {
-        'arriendos': lista_arriendos,
+        'arriendos': pagina,
+        'pagina': pagina,
         'estados': estados,
         'busqueda': busqueda,
         'estado_seleccionado': estado_id,
+        'tipos_servicio': TipoServicio.objects.all(),
+        'tipo_servicio_seleccionado': tipo_servicio,
         'total_arriendos': total_arriendos,
         'programados': programados,
         'finalizados': finalizados,
-        'total_filtrados': lista_arriendos.count(),
+        'total_filtrados': pagina.paginator.count,
     }
 
     return render(request, 'arriendos.html', contexto)
 
 @login_required
+@transaction.atomic
 def editar_arriendo(request, arriendo_id):
-    arriendo = get_object_or_404(Servicio, pk=arriendo_id)
+    arriendos = Servicio.objects.select_for_update() if request.method == 'POST' else Servicio.objects
+    arriendo = get_object_or_404(arriendos, pk=arriendo_id)
 
     # Evitar modificaciones en servicios finalizados o cancelados.
     if arriendo.id_estadoServicio.nombre_estado.lower() in [
@@ -285,38 +329,35 @@ def editar_arriendo(request, arriendo_id):
         form = CrearArriendoForm(request.POST, instance=arriendo)
 
         if form.is_valid():
-            with transaction.atomic():
-                arriendo_editado = form.save(commit=False)
-
-                # Actualizar tarifa según la maquinaria seleccionada.
-                arriendo_editado.tarifa_aplicada = (
-                    arriendo_editado.id_maquinaria.tarifa_hectarea
-                )
-
-                # Actualizar vencimiento de pago.
-                arriendo_editado.fecha_vencimiento_pago = (
-                    arriendo_editado.fecha_inicio + timedelta(days=30)
-                )
-
-                arriendo_editado.save()
-
-            messages.success(
-                request,
-                'El arriendo se actualizó correctamente.'
+            cambia_cobro = (
+                {'id_maquinaria', 'h_trabajadas'}.intersection(form.changed_data)
+                or arriendo.unidad_cobro != form.unidad_seleccionada
             )
-            return redirect('calendario_arriendos')
+            tiene_pago = arriendo.id_estadopago.nombre_estado.strip().lower() == 'pagado' or arriendo.abonos.exists()
+            if cambia_cobro and tiene_pago:
+                form.add_error(None, 'La maquinaria, la superficie y la unidad de cobro quedan fijas después de registrar un pago.')
+            else:
+                arriendo_editado = form.save(commit=False)
+                arriendo_editado.tarifa_aplicada = form.tarifa_a_aplicar
+                arriendo_editado.unidad_cobro = form.unidad_seleccionada
+                arriendo_editado.fecha_vencimiento_pago = arriendo_editado.fecha_inicio + timedelta(days=30)
+                arriendo_editado.save()
+                messages.success(request, 'El arriendo se actualizó correctamente.')
+                return redirect('calendario_arriendos')
     else:
         form = CrearArriendoForm(instance=arriendo)
 
+    estado_http = 409 if form.has_error('id_maquinaria', 'reserva_superpuesta') else 200
     return render(request, 'editar_arriendo.html', {
         'form': form,
         'arriendo': arriendo
-    })
+    }, status=estado_http)
 
 @login_required
 @require_POST
+@transaction.atomic
 def eliminar_arriendo(request, arriendo_id):
-    arriendo = get_object_or_404(Servicio, pk=arriendo_id)
+    arriendo = get_object_or_404(Servicio.objects.select_for_update(), pk=arriendo_id)
 
     estado_servicio = arriendo.id_estadoServicio.nombre_estado.lower()
     estado_pago = arriendo.id_estadopago.nombre_estado.lower()
@@ -328,7 +369,7 @@ def eliminar_arriendo(request, arriendo_id):
         )
         return redirect('arriendos')
 
-    if estado_pago != 'pendiente':
+    if estado_pago != 'pendiente' or arriendo.abonos.exists():
         messages.error(
             request,
             'No se puede eliminar un arriendo que tenga pagos registrados.'
@@ -386,6 +427,7 @@ def datos_arriendo(request):
                 'tipo': maquinaria.id_tipomaquina.nombre_tipo,
                 'estado': maquinaria.id_estadomaquina.nombre_estado,
                 'tarifa': maquinaria.tarifa_hectarea,
+                'tarifa_hora': maquinaria.tarifa_hora,
                 'habilitada': maquinaria.maquina_activa
             }
 
@@ -424,7 +466,7 @@ def eventos_arriendos(request):
     ).filter(
         Q(fecha_termino__gt=inicio) |
         Q(fecha_termino__isnull=True)
-    )
+    ).annotate(tiene_abonos=Exists(Abono.objects.filter(servicio_id=OuterRef('pk'))))
 
     eventos = []
 
@@ -435,6 +477,7 @@ def eventos_arriendos(request):
         'cancelado': '#64748b'
     }
 
+    ahora = timezone.now()
     for reserva in reservas:
 
         estado = reserva.id_estadoServicio.nombre_estado
@@ -468,10 +511,17 @@ def eventos_arriendos(request):
                 'maquinaria': reserva.id_maquinaria.nombre_equipo,
                 'patente': reserva.id_maquinaria.patente or 'Sin patente',
                 'estado': estado,
-                'pago': reserva.id_estadopago.nombre_estado,
-                'hectareas': str(reserva.h_trabajadas or 0),
+                'pago': reserva.estado_cobro,
+                'cantidad': (
+                    round(reserva.cantidad_cobrable, 4) if reserva.cantidad_cobrable is not None else None
+                ),
+                'unidad': reserva.unidad_cobro,
                 'tarifa': reserva.tarifa_aplicada,
                 'total': float(reserva.total_arriendo),
+                'cobro_sin_finalizar': reserva.cobro_por_hora and reserva.cantidad_cobrable is None,
+                'puede_finalizar_horario': (
+                    reserva.cobro_por_hora and estado.strip().lower() == 'programado' and reserva.fecha_inicio < ahora
+                ),
                 'sinTermino': reserva.fecha_termino is None
             }
         })
@@ -511,7 +561,12 @@ def cambiar_estado_arriendo(request, arriendo_id):
 
         estado_requerido, nuevo_estado = transiciones[accion]
 
-        if estado_actual != estado_requerido:
+        ahora = timezone.now()
+        cierre_horario = (
+            accion == 'finalizar' and arriendo.cobro_por_hora
+            and estado_actual == 'programado' and arriendo.fecha_inicio < ahora
+        )
+        if estado_actual != estado_requerido and not cierre_horario:
             return JsonResponse({
                 'error': 'El cambio de estado no está permitido.'
             }, status=400)
@@ -524,7 +579,7 @@ def cambiar_estado_arriendo(request, arriendo_id):
                 .strip().lower()
             )
 
-            if estado_pago != 'pendiente':
+            if estado_pago != 'pendiente' or arriendo.abonos.exists():
                 return JsonResponse({
                     'error': (
                         'No se puede cancelar un arriendo '
@@ -545,7 +600,9 @@ def cambiar_estado_arriendo(request, arriendo_id):
 
         # Registrar fecha real de término.
         if accion == 'finalizar':
-            arriendo.fecha_termino = timezone.now()
+            if arriendo.cobro_por_hora and ahora <= arriendo.fecha_inicio:
+                return JsonResponse({'error': 'El término debe ser posterior al inicio.'}, status=400)
+            arriendo.fecha_termino = ahora
 
             arriendo.save(
                 update_fields=[
@@ -603,18 +660,16 @@ def maquinarias(request):
         )
 
     # Ordenar alfabéticamente
-    maquinas = maquinas.order_by('nombre_equipo')
+    pagina = Paginator(maquinas.order_by('nombre_equipo', 'pk'), 15).get_page(request.GET.get('pagina'))
 
     # Indicadores generales (sin aplicar filtros)
     total_maquinas = Maquinaria.objects.count()
 
+    en_faena = Maquinaria.objects.filter(Exists(arriendos_vigentes)).count()
     disponibles = Maquinaria.objects.filter(
-        maquina_activa=True
-    ).count()
-
-    no_disponibles = Maquinaria.objects.filter(
-        maquina_activa=False
-    ).count()
+        maquina_activa=True, id_estadomaquina__nombre_estado__iexact='Operativa',
+    ).exclude(Exists(arriendos_vigentes)).count()
+    no_disponibles = total_maquinas - disponibles - en_faena
 
     # Obtener los tipos de maquinaria
     tipos = TipoMaquinaria.objects.all().order_by(
@@ -626,7 +681,9 @@ def maquinarias(request):
     )
 
     contexto = {
-        'maquinas': maquinas,
+        'maquinas': pagina,
+        'pagina': pagina,
+        'en_faena': en_faena,
         'tipos': tipos,
         'busqueda': busqueda,
         'tipo_seleccionado': tipo_id,
@@ -645,59 +702,85 @@ def maquinarias(request):
 
 @login_required
 def detalle_maquina(request, maquina_id):
-
     maquina = get_object_or_404(
-        Maquinaria.objects.select_related(
-            'id_tipomaquina',
-            'id_estadomaquina'
-        ),
-        pk=maquina_id
+        Maquinaria.objects.select_related('id_tipomaquina', 'id_estadomaquina'), pk=maquina_id,
     )
-
-    return render(
-        request,
-        'detalle_maquina.html',
-        {'maquina': maquina}
-    )
+    historial = Servicio.objects.filter(id_maquinaria=maquina).select_related(
+        'id_clientepredio', 'id_estadoServicio', 'tipo_servicio',
+    ).order_by('-fecha_inicio', '-pk')
+    pagina = Paginator(historial, 15).get_page(request.GET.get('pagina'))
+    return render(request, 'detalle_maquina.html', {
+        'maquina': maquina, 'pagina': pagina, 'ultima_mantencion': maquina.mantenciones.first(),
+    })
 
 
 @login_required
-def editar_maquina(request, maquina_id):
+def mantenciones_maquina(request, maquina_id):
+    maquina = get_object_or_404(Maquinaria, pk=maquina_id)
+    formulario = MantencionForm(request.POST if request.method == 'POST' else None)
+    if request.method == 'POST' and formulario.is_valid():
+        mantencion = formulario.save(commit=False)
+        mantencion.maquinaria = maquina
+        mantencion.registrada_por = request.user
+        mantencion.save()
+        messages.success(request, 'Mantención registrada.')
+        return redirect('mantenciones_maquina', maquina_id=maquina.pk)
 
-    maquina = get_object_or_404(
-        Maquinaria,
-        pk=maquina_id
-    )
+    historial = maquina.mantenciones.select_related('registrada_por')
+    pagina = Paginator(historial, 15).get_page(request.GET.get('pagina'))
+    total = historial.aggregate(total=Sum('costo'))['total'] or 0
+    return render(request, 'mantenciones_maquina.html', {
+        'maquina': maquina, 'form': formulario, 'pagina': pagina, 'total_mantenciones': total,
+    })
 
-    if request.method == 'POST':
-        form = CrearMaquinariaForm(
-            request.POST,
-            instance=maquina
-        )
 
-        if form.is_valid():
-            form.save()
-
-            messages.success(
-                request,
-                'La maquinaria se actualizó correctamente.'
-            )
-
-            return redirect('maquinarias')
-
+@login_required
+def foto_maquina(request, maquina_id):
+    maquina = get_object_or_404(Maquinaria, pk=maquina_id)
+    if not maquina.foto:
+        raise Http404
+    try:
+        archivo = maquina.foto.open('rb')
+    except FileNotFoundError as exc:
+        raise Http404 from exc
+    cabecera = archivo.read(12)
+    archivo.seek(0)
+    if cabecera.startswith(b'\xff\xd8\xff'):
+        contenido = 'image/jpeg'
+    elif cabecera.startswith(b'\x89PNG\r\n\x1a\n'):
+        contenido = 'image/png'
+    elif cabecera[:4] == b'RIFF' and cabecera[8:12] == b'WEBP':
+        contenido = 'image/webp'
     else:
-        form = CrearMaquinariaForm(
-            instance=maquina
-        )
+        archivo.close()
+        raise Http404
+    respuesta = FileResponse(archivo, content_type=contenido)
+    respuesta['X-Content-Type-Options'] = 'nosniff'
+    respuesta['Cache-Control'] = 'private, no-store'
+    return respuesta
 
-    return render(
-        request,
-        'editar_maquina.html',
-        {
-            'form': form,
-            'maquina': maquina
-        }
-    )
+
+@login_required
+def guardar_maquina(request, maquina_id=None):
+    maquina = get_object_or_404(Maquinaria, pk=maquina_id) if maquina_id is not None else None
+    clase_formulario = CrearMaquinariaForm if maquina else RegistrarMaquinariaForm
+    datos = request.POST if request.method == 'POST' else None
+    fotos = request.FILES if request.method == 'POST' else None
+    inicial = {'id_tipomaquina': request.GET.get('tipo')} if maquina is None else None
+    form = clase_formulario(datos, fotos, instance=maquina, initial=inicial)
+
+    if request.method == 'POST' and form.is_valid():
+        with transaction.atomic():
+            equipo = form.save(commit=False)
+            if maquina is None and equipo.id_estadomaquina_id is None:
+                estado = EstadoMaquina.objects.filter(nombre_estado__iexact='Operativa').first()
+                equipo.id_estadomaquina = estado or EstadoMaquina.objects.create(nombre_estado='Operativa')
+            equipo.save()
+        mensaje = 'actualizó' if maquina else 'registró'
+        messages.success(request, f'La maquinaria se {mensaje} correctamente.')
+        return redirect('maquinarias')
+
+    return render(request, 'editar_maquina.html', {'form': form, 'maquina': maquina})
 
 
 @login_required
@@ -719,12 +802,12 @@ def eliminar_maquina(request, maquina_id):
             f'La maquinaria "{nombre_maquina}" fue eliminada correctamente.'
         )
 
-    except RestrictedError:
+    except (ProtectedError, RestrictedError):
 
         messages.error(
             request,
             'No se puede eliminar esta maquinaria porque tiene '
-            'arriendos registrados. Puedes desactivarla para '
+            'arriendos o mantenciones registradas. Puedes desactivarla para '
             'conservar el historial.'
         )
 
@@ -775,13 +858,22 @@ def clientes(request):
             Q(direccion_predio__icontains=busqueda)
         )
 
-    lista_clientes = lista_clientes.order_by('nombre', 'apellido')
+    clientes_con_arriendos = ClientePredio.objects.filter(Exists(
+        Servicio.objects.filter(id_clientepredio=OuterRef('pk')).exclude(
+            id_estadoServicio__nombre_estado__iexact='Cancelado'
+        )
+    )).count()
+    pagina = Paginator(lista_clientes.order_by('nombre', 'apellido', 'pk'), 15).get_page(
+        request.GET.get('pagina')
+    )
 
     return render(request, 'clientes.html', {
-        'clientes': lista_clientes,
+        'clientes': pagina,
+        'pagina': pagina,
+        'clientes_con_arriendos': clientes_con_arriendos,
         'busqueda': busqueda,
         'total_clientes': total_clientes,
-        'total_filtrados': lista_clientes.count()
+        'total_filtrados': pagina.paginator.count
     })
 
 
@@ -899,293 +991,272 @@ def eliminar_cliente(request, cliente_id):
 # REPORTES Y CONTROL DE PAGOS
 # ==========================================
 
-@login_required
-def reportes_pagos(request):
-
-    actualizar_estados_arriendos()
-
-    hoy = timezone.now()
-
-    arriendos = (
-        Servicio.objects
-        .select_related(
-            'id_clientepredio',
-            'id_maquinaria',
-            'id_estadopago',
-            'id_estadoServicio'
-        )
-        .order_by('-fecha_inicio')
+def registros_cobranza(filtros):
+    servicios = Servicio.objects.exclude(
+        id_estadoServicio__nombre_estado__iexact='Cancelado',
+    ).select_related(
+        'id_clientepredio', 'id_maquinaria', 'id_estadopago', 'id_estadoServicio', 'tipo_servicio',
     )
-
-    total_facturado = 0
-    total_recaudado = 0
-    total_pendiente = 0
-    total_vencido = 0
-
-    cantidad_pagados = 0
-    cantidad_pendientes = 0
-    cantidad_vencidos = 0
-
-    registros = []
-
-    for arriendo in arriendos:
-
-        monto = arriendo.total_arriendo
-
-        estado_pago = (
-            arriendo.id_estadopago.nombre_estado
-            .strip()
-            .lower()
+    if buscar := filtros.get('buscar'):
+        servicios = servicios.filter(
+            Q(id_clientepredio__nombre__icontains=buscar)
+            | Q(id_clientepredio__apellido__icontains=buscar)
+            | Q(id_maquinaria__nombre_equipo__icontains=buscar)
+            | Q(id_maquinaria__patente__icontains=buscar)
+            | Q(tipo_servicio__nombre__icontains=buscar)
         )
+    if desde := filtros.get('desde'):
+        inicio = timezone.make_aware(datetime.combine(desde, time.min))
+        servicios = servicios.filter(fecha_inicio__gte=inicio)
+    if hasta := filtros.get('hasta'):
+        fin = timezone.make_aware(datetime.combine(hasta, time.max))
+        servicios = servicios.filter(fecha_inicio__lte=fin)
 
-        estado_servicio = (
-            arriendo.id_estadoServicio.nombre_estado
-            .strip()
-            .lower()
-        )
-
-        # No considerar arriendos cancelados
-        if estado_servicio == 'cancelado':
-            continue
-
-        pagado = estado_pago == 'pagado'
-
-        vencido = (
-            not pagado
-            and arriendo.fecha_vencimiento_pago is not None
-            and arriendo.fecha_vencimiento_pago < hoy
-        )
-
-        total_facturado += monto
-
+    ahora = timezone.now()
+    for servicio in servicios.annotate(abonado=Sum('abonos__monto')).order_by('-fecha_inicio', '-pk'):
+        monto = servicio.total_arriendo
+        pagado = servicio.id_estadopago.nombre_estado.strip().lower() == 'pagado'
+        recibido = monto if pagado else (servicio.abonado or Decimal('0'))
+        saldo = monto - recibido
+        vencimiento = servicio.fecha_vencimiento_pago
         if pagado:
-            total_recaudado += monto
-            cantidad_pagados += 1
-            estado_visual = 'Pagado'
-
-        elif vencido:
-            total_pendiente += monto
-            total_vencido += monto
-            cantidad_pendientes += 1
-            cantidad_vencidos += 1
-            estado_visual = 'Vencido'
-
+            estado = 'Pagado'
+        elif servicio.cobro_por_hora and servicio.cantidad_cobrable is None:
+            estado = 'Sin finalizar'
+        elif saldo > 0 and vencimiento and vencimiento < ahora:
+            estado = 'Vencido'
+        elif recibido > 0:
+            estado = 'Parcial'
         else:
-            total_pendiente += monto
-            cantidad_pendientes += 1
-            estado_visual = 'Pendiente'
+            estado = 'Pendiente'
 
-        registros.append({
-            'id': arriendo.pk,
-            'cliente': str(arriendo.id_clientepredio),
-            'maquinaria': arriendo.id_maquinaria.nombre_equipo,
-            'fecha_inicio': arriendo.fecha_inicio,
-            'fecha_vencimiento': arriendo.fecha_vencimiento_pago,
+        if filtros.get('estado') and estado != filtros['estado']:
+            continue
+        yield {
+            'id': servicio.pk,
+            'cliente': str(servicio.id_clientepredio),
+            'maquinaria': servicio.id_maquinaria.nombre_equipo,
+            'maquinaria_id': servicio.id_maquinaria_id,
+            'tipo': str(servicio.tipo_servicio or 'Sin clasificar'),
+            'unidad': servicio.get_unidad_cobro_display(),
+            'fecha_inicio': servicio.fecha_inicio,
+            'fecha_vencimiento': vencimiento,
             'monto': monto,
-            'estado': estado_visual,
-            'pagado': pagado
+            'recibido': recibido,
+            'saldo': saldo,
+            'estado': estado,
+            'pagado': pagado,
+        }
+
+
+def resumir_cobranza(registros):
+    por_maquina = {}
+    por_mes = {}
+    for fila in registros:
+        mes = timezone.localtime(fila['fecha_inicio']).strftime('%Y-%m')
+        maquina = por_maquina.setdefault(fila['maquinaria_id'], {
+            'maquinaria': fila['maquinaria'], 'facturado': 0,
+            'recaudado': 0, 'pendiente': 0, 'cantidad': 0,
         })
-
-    # ==========================================
-    # REPORTES COMPARATIVOS
-    # ==========================================
-
-    reporte_maquinarias = defaultdict(lambda: {
-        'facturado': Decimal('0'),
-        'recaudado': Decimal('0'),
-        'pendiente': Decimal('0'),
-        'cantidad': 0
-    })
-
-    reporte_mensual = defaultdict(lambda: {
-        'facturado': Decimal('0'),
-        'recaudado': Decimal('0'),
-        'pendiente': Decimal('0'),
-        'cantidad': 0
-    })
-
-    for arriendo in arriendos:
-
-        estado_servicio = (
-            arriendo.id_estadoServicio.nombre_estado
-            .strip().lower()
-        )
-
-        if estado_servicio == 'cancelado':
-            continue
-
-        monto = Decimal(str(arriendo.total_arriendo))
-
-        pagado = (
-            arriendo.id_estadopago.nombre_estado
-            .strip().lower() == 'pagado'
-        )
-
-        # REPORTE POR MAQUINARIA
-        nombre_maquina = arriendo.id_maquinaria.nombre_equipo
-
-        datos_maquina = reporte_maquinarias[nombre_maquina]
-
-        datos_maquina['facturado'] += monto
-        datos_maquina['cantidad'] += 1
-
-        if pagado:
-            datos_maquina['recaudado'] += monto
-        else:
-            datos_maquina['pendiente'] += monto
-
-        # REPORTE POR MES DE INICIO DEL ARRIENDO
-        fecha = timezone.localtime(arriendo.fecha_inicio)
-
-        clave_mes = fecha.strftime('%Y-%m')
-
-        datos_mes = reporte_mensual[clave_mes]
-
-        datos_mes['facturado'] += monto
-        datos_mes['cantidad'] += 1
-
-        if pagado:
-            datos_mes['recaudado'] += monto
-        else:
-            datos_mes['pendiente'] += monto
-
-    # Ordenar maquinarias por facturación
-    datos_maquinarias = sorted(
-        [
-            {'maquinaria': nombre, **datos}
-            for nombre, datos in reporte_maquinarias.items()
-        ],
-        key=lambda item: item['facturado'],
-        reverse=True
-    )
-
-    # Ordenar meses cronológicamente
-    datos_mensuales = [
-        {
-            'mes': clave,
-            **reporte_mensual[clave]
-        }
-        for clave in sorted(reporte_mensual.keys())
-    ]
-
-    # Datos para gráficos JavaScript
-    grafico_maquinarias = [
-        {
-            'maquinaria': item['maquinaria'],
-            'facturado': float(item['facturado']),
-            'recaudado': float(item['recaudado'])
-        }
-        for item in datos_maquinarias
-    ]
-
-    grafico_mensual = [
-        {
-            'mes': item['mes'],
-            'facturado': float(item['facturado']),
-            'recaudado': float(item['recaudado'])
-        }
-        for item in datos_mensuales
-    ]
+        periodo = por_mes.setdefault(mes, {
+            'mes': mes, 'facturado': 0, 'recaudado': 0, 'pendiente': 0, 'cantidad': 0,
+        })
+        for grupo in (maquina, periodo):
+            grupo['facturado'] += fila['monto']
+            grupo['recaudado'] += fila['recibido']
+            grupo['pendiente'] += fila['saldo']
+            grupo['cantidad'] += 1
+    return sorted(
+        por_maquina.values(), key=lambda fila: fila['facturado'], reverse=True,
+    ), [por_mes[mes] for mes in sorted(por_mes)]
 
 
-    context = {
-        'total_facturado': total_facturado,
-        'total_recaudado': total_recaudado,
-        'total_pendiente': total_pendiente,
-        'total_vencido': total_vencido,
+def exportar_cobranza(registros, formato):
+    respuesta = HttpResponse(content_type='text/csv; charset=utf-8')
+    respuesta['Content-Disposition'] = f'attachment; filename="sgam-{formato}.csv"'
+    respuesta.write('\ufeff')
+    escritor = csv.writer(respuesta, delimiter=';')
+
+    def texto_celda(texto):
+        # Evita que Excel interprete texto ingresado por usuarios como fórmulas.
+        if texto.lstrip().startswith(('=', '+', '-', '@')) or texto.startswith(('\t', '\r', '\n')):
+            return "'" + texto
+        return texto
+
+    if formato == 'detalle':
+        escritor.writerow([
+            'Arriendo', 'Cliente', 'Maquinaria', 'Tipo de servicio', 'Inicio',
+            'Vencimiento', 'Monto', 'Recibido', 'Saldo', 'Estado', 'Unidad de cobro',
+        ])
+        for fila in registros:
+            fechas = [
+                timezone.localtime(fila[campo]).date().isoformat() if fila[campo] else ''
+                for campo in ('fecha_inicio', 'fecha_vencimiento')
+            ]
+            escritor.writerow([
+                fila['id'], texto_celda(fila['cliente']), texto_celda(fila['maquinaria']),
+                texto_celda(fila['tipo']), *fechas, fila['monto'], fila['recibido'],
+                fila['saldo'], fila['estado'], fila['unidad'],
+            ])
+    else:
+        maquinas, meses = resumir_cobranza(registros)
+        clave, filas = ('maquinaria', maquinas) if formato == 'maquinaria' else ('mes', meses)
+        escritor.writerow([clave.title(), 'Arriendos', 'Facturado', 'Recaudado', 'Pendiente'])
+        for fila in filas:
+            escritor.writerow([texto_celda(fila[clave]), fila['cantidad'], fila['facturado'],
+                               fila['recaudado'], fila['pendiente']])
+    return respuesta
+
+
+@login_required
+def reportes_pagos(request, cobranza=False):
+    filtros = FiltrosCobranzaForm(request.GET)
+    validos = filtros.is_valid()
+    registros = list(registros_cobranza(filtros.cleaned_data)) if validos else []
+    formato = request.GET.get('exportar')
+    if not cobranza and validos and formato == 'pdf':
+        pdf = generar_pdf_cobranza(registros, filtros.cleaned_data)
+        return FileResponse(pdf, as_attachment=True, filename='sgam-reporte-financiero.pdf')
+    if not cobranza and validos and formato in {'detalle', 'maquinaria', 'mensual'}:
+        return exportar_cobranza(registros, formato)
+
+    pagina = Paginator(registros, 15).get_page(request.GET.get('pagina'))
+    if cobranza:
+        abonos_por_servicio = defaultdict(list)
+        ids = [fila['id'] for fila in pagina]
+        for abono in Abono.objects.filter(servicio_id__in=ids).select_related('registrado_por'):
+            abonos_por_servicio[abono.servicio_id].append(abono)
+        for fila in pagina:
+            fila['abonos'] = abonos_por_servicio[fila['id']]
+            fila['referencia'] = uuid4()
+
+    vencidos = [fila for fila in registros if fila['estado'] == 'Vencido']
+    cantidad_pagados = sum(fila['pagado'] for fila in registros)
+    maquinas, meses = ([], []) if cobranza else resumir_cobranza(registros)
+    return render(request, 'reportes_pagos.html', {
+        'cobranza': cobranza,
+        'filtros': filtros,
+        'pagina': pagina,
+        'registros': pagina,
+        'total_facturado': sum(fila['monto'] for fila in registros),
+        'total_recaudado': sum(fila['recibido'] for fila in registros),
+        'total_pendiente': sum(fila['saldo'] for fila in registros),
+        'total_vencido': sum(fila['saldo'] for fila in vencidos),
         'cantidad_pagados': cantidad_pagados,
-        'cantidad_pendientes': cantidad_pendientes,
-        'cantidad_vencidos': cantidad_vencidos,
-        'registros': registros,
-        'datos_maquinarias': datos_maquinarias,
-        'datos_mensuales': datos_mensuales,
-        'grafico_maquinarias': grafico_maquinarias,
-        'grafico_mensual': grafico_mensual,
-    }
+        'cantidad_pendientes': len(registros) - cantidad_pagados,
+        'cantidad_vencidos': len(vencidos),
+        'datos_maquinarias': maquinas,
+        'datos_mensuales': meses,
+        'grafico_maquinarias': [
+            {'maquinaria': fila['maquinaria'], 'facturado': float(fila['facturado']),
+             'recaudado': float(fila['recaudado'])} for fila in maquinas
+        ],
+        'grafico_mensual': [
+            {'mes': fila['mes'], 'facturado': float(fila['facturado']),
+             'recaudado': float(fila['recaudado'])} for fila in meses
+        ],
+    })
 
-    return render(
-        request,
-        'reportes_pagos.html',
-        context
-    )
-
-
-# ==========================================
-# REGISTRAR PAGO DE ARRIENDO
-# ==========================================
 
 @login_required
 @require_POST
+@transaction.atomic
 def registrar_pago(request, arriendo_id):
+    formulario = RegistrarAbonoForm(request.POST)
+    if not formulario.is_valid():
+        messages.error(request, 'Ingresa un monto positivo con hasta dos decimales y vuelve a intentar.')
+        return redirect('cobranza')
 
-    with transaction.atomic():
+    arriendo = get_object_or_404(Servicio.objects.select_for_update(), pk=arriendo_id)
+    monto = formulario.cleaned_data['monto']
+    referencia = formulario.cleaned_data['referencia']
+    previo = Abono.objects.filter(referencia=referencia).first()
+    if previo:
+        if previo.servicio_id == arriendo.pk and previo.monto == monto:
+            messages.info(request, 'Este pago ya se registró.')
+        else:
+            messages.error(request, 'Abre de nuevo el formulario para registrar el pago.')
+        return redirect('cobranza')
 
-        arriendo = get_object_or_404(
-            Servicio.objects.select_for_update().select_related(
-                'id_estadopago',
-                'id_estadoServicio'
-            ),
-            pk=arriendo_id
-        )
+    if arriendo.id_estadoServicio.nombre_estado.strip().lower() == 'cancelado':
+        messages.error(request, 'No se puede registrar un pago de un arriendo cancelado.')
+        return redirect('cobranza')
+    if arriendo.id_estadopago.nombre_estado.strip().lower() == 'pagado':
+        messages.warning(request, 'Este arriendo ya se encuentra pagado.')
+        return redirect('cobranza')
 
-        estado_servicio = (
-            arriendo.id_estadoServicio.nombre_estado
-            .strip()
-            .lower()
-        )
+    recibido = arriendo.abonos.aggregate(total=Sum('monto'))['total'] or 0
+    saldo = arriendo.total_arriendo - recibido
+    if monto > saldo:
+        messages.error(request, 'El monto supera el saldo pendiente del arriendo.')
+        return redirect('cobranza')
 
-        estado_pago_actual = (
-            arriendo.id_estadopago.nombre_estado
-            .strip()
-            .lower()
-        )
-
-        # Evitar registrar pagos de arriendos cancelados.
-        if estado_servicio == 'cancelado':
-            messages.error(
-                request,
-                'No se puede registrar un pago de un arriendo cancelado.'
-            )
-            return redirect('reportes_pagos')
-
-        # Evitar registrar el mismo pago dos veces.
-        if estado_pago_actual == 'pagado':
-            messages.warning(
-                request,
-                'Este arriendo ya se encuentra pagado.'
-            )
-            return redirect('reportes_pagos')
-
-        # No registrar como pagado un arriendo sin monto.
-        if arriendo.total_arriendo <= 0:
-            messages.error(
-                request,
-                'No se puede registrar el pago porque el arriendo no tiene un monto válido.'
-            )
-            return redirect('reportes_pagos')
-
-        # Buscar el estado Pagado existente.
-        estado_pagado = EstadoPago.objects.filter(
-            nombre_estado__iexact='Pagado'
-        ).first()
-
-        if estado_pagado is None:
-            messages.error(
-                request,
-                'No existe el estado Pagado en la base de datos.'
-            )
-            return redirect('reportes_pagos')
-
-        arriendo.id_estadopago = estado_pagado
-        arriendo.fecha_pago = timezone.now()
-
-        arriendo.save(
-            update_fields=['id_estadopago', 'fecha_pago']
-        )
-
-    messages.success(
-        request,
-        f'El pago del arriendo #{arriendo.pk} se registró correctamente.'
+    abono, creado = Abono.objects.get_or_create(
+        referencia=referencia,
+        defaults={'servicio': arriendo, 'monto': monto, 'registrado_por': request.user},
     )
+    if not creado:
+        messages.error(request, 'Abre de nuevo el formulario para registrar el pago.')
+        return redirect('cobranza')
 
-    return redirect('reportes_pagos')
+    if monto == saldo:
+        estado = EstadoPago.objects.filter(nombre_estado__iexact='Pagado').first()
+        if estado is None:
+            estado = EstadoPago.objects.create(nombre_estado='Pagado')
+        arriendo.id_estadopago = estado
+        arriendo.fecha_pago = abono.registrado_en
+        arriendo.save(update_fields=['id_estadopago', 'fecha_pago'])
+        messages.success(request, f'Pago completo registrado para el arriendo #{arriendo.pk}.')
+    else:
+        messages.success(request, f'Abono registrado para el arriendo #{arriendo.pk}.')
+    return redirect('cobranza')
+
+
+@login_required
+def catalogo_servicios(request):
+    permisos = ['app.view_tiposervicio', 'app.add_tiposervicio', 'app.change_tiposervicio']
+    if not request.user.is_staff or not any(request.user.has_perm(permiso) for permiso in permisos):
+        raise PermissionDenied
+    pagina = Paginator(TipoServicio.objects.order_by('nombre', 'pk'), 15).get_page(
+        request.GET.get('pagina')
+    )
+    return render(request, 'catalogo_servicios.html', {'pagina': pagina})
+
+
+@login_required
+def guardar_tipo_servicio(request, tipo_id=None):
+    accion = 'add' if tipo_id is None else 'change'
+    if not request.user.is_staff or not request.user.has_perm(f'app.{accion}_tiposervicio'):
+        raise PermissionDenied
+    tipo = get_object_or_404(TipoServicio, pk=tipo_id) if tipo_id is not None else None
+    formulario = TipoServicioForm(
+        request.POST if request.method == 'POST' else None, instance=tipo,
+        initial={'activo': True} if tipo is None else None,
+    )
+    if request.method == 'POST' and formulario.is_valid():
+        formulario.save()
+        messages.success(request, 'Tipo de servicio guardado.')
+        return redirect('catalogo_servicios')
+    return render(request, 'form_tipo_servicio.html', {'form': formulario, 'tipo': tipo})
+
+
+@login_required
+def tipos_maquinaria(request):
+    tipos = TipoMaquinaria.objects.order_by('nombre_tipo', 'pk')
+    pagina = Paginator(tipos, 15).get_page(request.GET.get('pagina'))
+    return render(request, 'tipos_maquinaria.html', {'pagina': pagina})
+
+
+@login_required
+def registrar_tipo_maquinaria(request):
+    desde_registro = request.GET.get('origen') == 'registro'
+    formulario = TipoMaquinariaForm(request.POST if request.method == 'POST' else None)
+    if request.method == 'POST' and formulario.is_valid():
+        tipo = formulario.save()
+        messages.success(request, 'Tipo de maquinaria registrado.')
+        if desde_registro:
+            return redirect(f"{reverse('registrar_maquina')}?tipo={tipo.pk}")
+        return redirect('tipos_maquinaria')
+    return render(request, 'form_tipo_maquinaria.html', {
+        'form': formulario, 'desde_registro': desde_registro,
+    })

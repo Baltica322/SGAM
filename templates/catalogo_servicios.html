@@ -1,0 +1,81 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}Tipos de servicio{% endblock %} | SGAM</title>
+    <link rel="stylesheet" href="{% static 'inicio.css' %}">
+    <link rel="stylesheet" href="{% static 'clientes.css' %}">
+</head>
+<body>
+<div class="app-layout">
+    {% include 'sidebar.html' %}
+    <main class="main-content">
+        <header class="top-header">
+            <div class="breadcrumb">Mantenedores / <strong>{% block seccion %}Tipos de servicio{% endblock %}</strong></div>
+            <div class="user-profile">
+                <div class="user-info"><span class="user-name">{{ request.user.username }}</span></div>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="logout-btn">Cerrar sesión</button>
+                </form>
+            </div>
+        </header>
+        <div class="workspace">
+            <div class="clientes-workspace">
+                {% for message in messages %}
+                    <p role="status">{{ message }}</p>
+                {% endfor %}
+                <div class="clientes-heading">
+                    <div>
+                        <h1>{% block encabezado %}Tipos de servicio{% endblock %}</h1>
+                        {% block descripcion %}<p>Los tipos activos aparecen al registrar un arriendo.</p>{% endblock %}
+                    </div>
+                    {% block accion %}
+                        {% if perms.app.add_tiposervicio %}
+                            <a class="clientes-btn-primary" href="{% url 'crear_tipo_servicio' %}">Añadir tipo de servicio</a>
+                        {% endif %}
+                    {% endblock %}
+                </div>
+                {% block contenido %}
+                <div class="clientes-table-card">
+                    <div class="clientes-table-scroll">
+                        <table class="clientes-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Nombre</th>
+                                    <th scope="col">Unidad de cobro</th>
+                                    <th scope="col">Estado</th>
+                                    {% if perms.app.change_tiposervicio %}<th scope="col">Acciones</th>{% endif %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                            {% for tipo in pagina %}
+                                <tr>
+                                    <td>{{ tipo.nombre }}</td>
+                                    <td>{{ tipo.get_unidad_cobro_display }}</td>
+                                    <td>{{ tipo.activo|yesno:"Activo,Inactivo" }}</td>
+                                    {% if perms.app.change_tiposervicio %}
+                                    <td><a class="cliente-btn-edit" href="{% url 'editar_tipo_servicio' tipo.pk %}">Editar</a></td>
+                                    {% endif %}
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="{% if perms.app.change_tiposervicio %}4{% else %}3{% endif %}" class="clientes-empty">
+                                        Todavía no hay tipos de servicio registrados.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% include 'paginacion.html' %}
+                </div>
+                {% endblock %}
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

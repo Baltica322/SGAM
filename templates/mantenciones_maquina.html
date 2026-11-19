@@ -1,0 +1,54 @@
+{% extends 'catalogo_servicios.html' %}
+{% load humanize %}
+{% block titulo %}Mantenciones de {{ maquina.nombre_equipo }}{% endblock %}
+{% block seccion %}<a href="{% url 'maquinarias' %}">Maquinarias</a> / Mantenciones{% endblock %}
+{% block encabezado %}Mantenciones de {{ maquina.nombre_equipo }}{% endblock %}
+{% block descripcion %}<p>{{ pagina.paginator.count }} mantención{{ pagina.paginator.count|pluralize:"es" }} · Costo acumulado ${{ total_mantenciones|floatformat:-2|intcomma }}</p>{% endblock %}
+{% block accion %}<a class="clientes-btn-clear" href="{% url 'detalle_maquina' maquina.pk %}">Volver a la ficha</a>{% endblock %}
+{% block contenido %}
+<div class="cliente-form-card">
+    <form method="post" class="cliente-form">
+        {% csrf_token %}
+        <h2>Registrar mantención</h2>
+        {{ form.non_field_errors }}
+        <div class="cliente-form-grid">
+            {% for campo in form %}
+            <div class="cliente-form-field">
+                {{ campo.label_tag }}
+                {{ campo }}
+                {{ campo.errors }}
+            </div>
+            {% endfor %}
+        </div>
+        <div class="cliente-form-actions">
+            <button type="submit" class="clientes-btn-primary">Guardar mantención</button>
+        </div>
+    </form>
+</div>
+
+<div class="clientes-table-card">
+    <div class="clientes-table-scroll">
+        <table class="clientes-table">
+            <caption>Historial de mantenciones</caption>
+            <thead><tr>
+                <th scope="col">Fecha</th><th scope="col">Trabajo realizado</th><th scope="col">Costo</th>
+                <th scope="col">Próxima fecha</th><th scope="col">Registró</th>
+            </tr></thead>
+            <tbody>
+                {% for mantencion in pagina %}
+                    <tr>
+                        <td>{{ mantencion.fecha|date:"d/m/Y" }}</td>
+                        <td>{{ mantencion.descripcion }}</td>
+                        <td>${{ mantencion.costo|floatformat:-2|intcomma }}</td>
+                        <td>{{ mantencion.proxima_fecha|date:"d/m/Y"|default:"Sin fecha" }}</td>
+                        <td>{{ mantencion.registrada_por.get_username }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="clientes-empty">Este equipo todavía no tiene mantenciones registradas.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% include 'paginacion.html' %}
+</div>
+{% endblock %}

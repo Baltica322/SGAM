@@ -94,7 +94,7 @@
                 </div>
               </div>
 
-              <a href="{% url 'reportes_pagos' %}" class="alert-link"> Ver reportes → </a>
+              <a href="{% url 'cobranza' %}" class="alert-link"> Ver cobranza → </a>
             </div>
 
             <div class="alert-cards-grid">
@@ -142,7 +142,9 @@
               </div>
 
               <div class="metric-number">{{ en_faena|stringformat:"02d" }}</div>
-              <div class="metric-footer">{{ arriendos_mes }} servicio(s) este mes</div>
+              <div class="metric-footer">{{ arriendos_mes }} este mes · {{ arriendos_mes_anterior }} el mes anterior</div>
+              <div class="metric-footer">{{ arriendos_semana }} arriendo(s) esta semana</div>
+              <div class="metric-footer">Equipo menos usado: {{ maquina_menos_usada }}</div>
             </div>
 
             <div class="metric-card">
@@ -228,7 +230,7 @@
                     <div class="action-icon">💳</div>
                     <div class="action-content">
                       <h4>Pago próximo a vencer ({{ cobro.fecha_vencimiento_pago|date:"d/m" }})</h4>
-                      <p>{{ cobro.id_clientepredio.nombre }} {{ cobro.id_clientepredio.apellido }} · ${{ cobro.total_arriendo|floatformat:0|intcomma }}</p>
+                      <p>{{ cobro.id_clientepredio.nombre }} {{ cobro.id_clientepredio.apellido }} · ${{ cobro.saldo_pendiente|floatformat:-2|intcomma }}</p>
                     </div>
                   </div>
                 {% endfor %}

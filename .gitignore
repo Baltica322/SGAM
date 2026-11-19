@@ -11,3 +11,5 @@ db.sqlite3
 # Agentes y directrices locales de IA
 *AGENTS*
 *agents*
+
+/media/

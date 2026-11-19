@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="{% static 'inicio.css' %}">
     <link rel="stylesheet" href="{% static 'maquinarias.css' %}">
     <link rel="stylesheet" href="{% static 'arriendos.css' %}">
-    <link rel="stylesheet" href="{% static 'calendario_arriendos.css' %}">
+    <link rel="stylesheet" href="{% static 'calendario_arriendo.css' %}">
 </head>
 <!-- MODAL ELIMINAR ARRIENDO -->
 <div id="modalEliminarArriendo" class="machine-modal-overlay" hidden>
@@ -211,7 +211,7 @@
                                 type="search"
                                 name="buscar"
                                 value="{{ busqueda }}"
-                                placeholder="Buscar cliente, predio o maquinaria..."
+                                placeholder="Buscar cliente, predio, maquinaria o servicio..."
                                 aria-label="Buscar arriendos">
                         </div>
 
@@ -227,6 +227,18 @@
                                     </option>
                                 {% endfor %}
 
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filtro-tipo-servicio">Tipo de servicio</label>
+                            <select name="tipo_servicio" id="filtro-tipo-servicio">
+                                <option value="">Todos los tipos</option>
+                                <option value="sin-clasificar" {% if tipo_servicio_seleccionado == 'sin-clasificar' %}selected{% endif %}>Sin clasificar</option>
+                                {% for tipo in tipos_servicio %}
+                                    {% with tipo_id=tipo.pk|stringformat:"s" %}
+                                        <option value="{{ tipo_id }}" {% if tipo_servicio_seleccionado == tipo_id %}selected{% endif %}>{{ tipo.nombre }}</option>
+                                    {% endwith %}
+                                {% endfor %}
                             </select>
                         </div>
 
@@ -250,11 +262,12 @@
                                     <th>Cliente</th>
                                     <th>Dirección del predio</th>
                                     <th>Maquinaria</th>
+                                    <th>Tipo de servicio</th>
                                     <th>Inicio</th>
                                     <th>Término</th>
                                     <th>Estado</th>
                                     <th>Pago</th>
-                                    <th>Tarifa / ha</th>
+                                    <th>Tarifa aplicada</th>
                                     <th>Acciones</th>
                                 </tr>
                             </thead>
@@ -289,6 +302,7 @@
                                             </div>
                                         </div>
                                     </td>
+                                    <td>{{ arriendo.tipo_servicio|default:"Sin clasificar" }}</td>
 
                                     <!-- FECHAS -->
                                     <td>
@@ -313,13 +327,13 @@
 
                                     <!-- PAGO -->
                                     <td>
-                                        {{ arriendo.id_estadopago.nombre_estado }}
+                                        {{ arriendo.estado_cobro }}
                                     </td>
 
                                     <!-- TARIFA -->
                                     <td class="rate-cell">
                                         ${{ arriendo.tarifa_aplicada }}
-                                        <span>/ ha</span>
+                                        <span>/ {{ arriendo.get_unidad_cobro_display|lower }}</span>
                                     </td>
 
                                     <!-- ACCIONES -->
@@ -343,7 +357,7 @@
 
                                 {% empty %}
                                 <tr>
-                                    <td colspan="9">
+                                    <td colspan="10">
                                         <div class="inventory-empty">
                                             <div class="empty-symbol">🚜</div>
 
@@ -368,11 +382,12 @@
                         </table>
 
                     </div>
+                        {% include "paginacion.html" %}
 
                     <!-- PIE DE TABLA -->
                     <div class="inventory-table-footer">
                         <span>
-                            Mostrando {{ total_arriendos }}
+                            Mostrando {{ arriendos|length }} de {{ total_filtrados }}
                             arriendos registrados
                         </span>
 
