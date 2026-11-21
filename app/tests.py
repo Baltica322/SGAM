@@ -38,6 +38,7 @@ class CatalogoTipoServicioTests(TestCase):
             'fecha_inicio': inicio.strftime('%Y-%m-%dT%H:%M'),
             'fecha_termino': (inicio + timedelta(hours=2)).strftime('%Y-%m-%dT%H:%M'),
             'h_trabajadas': '2.50',
+            'unidad_cobro': 'hectarea',
         }
 
     def registrar(self, **cambios):
@@ -472,7 +473,7 @@ class CatalogoTipoServicioTests(TestCase):
         self.client.logout()
         self.assertRedirects(self.client.get(reverse('inicio')), '/?next=/inicio/')
 
-    def test_cobro_por_hora_solo_al_finalizar_y_con_tarifa_guardada(self):
+    def test_cobro_historico_por_hora_al_finalizar_y_con_tarifa_guardada(self):
         from datetime import datetime
         from unittest.mock import patch
         from uuid import uuid4
@@ -481,8 +482,8 @@ class CatalogoTipoServicioTests(TestCase):
 
         tipo = TipoServicio.objects.create(nombre='Uso por tiempo', unidad_cobro=UnidadCobro.HORA)
         tipo.tipos_maquinaria.add(self.maquina.id_tipomaquina)
-        sin_tarifa = self.registrar(tipo_servicio=tipo.pk, h_trabajadas='')
-        self.assertIn('id_maquinaria', sin_tarifa.context['form'].errors)
+        sin_tarifa = self.registrar(tipo_servicio=tipo.pk, unidad_cobro='hora')
+        self.assertIn('unidad_cobro', sin_tarifa.context['form'].errors)
 
         Maquinaria.objects.filter(pk=self.maquina.pk).update(tarifa_hora=18000)
         EstadoServicio.objects.create(nombre_estado='Finalizado')
@@ -490,12 +491,15 @@ class CatalogoTipoServicioTests(TestCase):
         previo = inicio - timedelta(days=1)
         with patch('app.views.timezone.now', return_value=previo):
             registro = self.registrar(
-                tipo_servicio=tipo.pk, h_trabajadas='',
+                tipo_servicio=tipo.pk, h_trabajadas='1.50', unidad_cobro='hora',
                 fecha_inicio=inicio.strftime('%Y-%m-%dT%H:%M'),
                 fecha_termino='',
             )
         self.assertEqual(registro.status_code, 302)
         arriendo = Servicio.objects.get()
+        # Simular un registro anterior al flujo de cantidad explícita.
+        Servicio.objects.filter(pk=arriendo.pk).update(h_trabajadas=None)
+        arriendo.refresh_from_db()
         self.assertEqual(arriendo.unidad_cobro, UnidadCobro.HORA)
         self.assertEqual(arriendo.tarifa_aplicada, 18000)
         self.assertIsNone(arriendo.h_trabajadas)
@@ -540,8 +544,10 @@ class CatalogoTipoServicioTests(TestCase):
 
         TipoServicio.objects.filter(pk=self.tipo.pk).update(unidad_cobro=UnidadCobro.HORA)
         Maquinaria.objects.filter(pk=self.maquina.pk).update(tarifa_hora=20000)
-        self.assertRedirects(self.registrar(h_trabajadas=''), reverse('arriendos'))
+        self.assertRedirects(self.registrar(unidad_cobro='hora'), reverse('arriendos'))
         arriendo = Servicio.objects.get()
+        Servicio.objects.filter(pk=arriendo.pk).update(h_trabajadas=None)
+        arriendo.refresh_from_db()
         self.assertIsNotNone(arriendo.fecha_termino)
         self.assertIsNone(arriendo.cantidad_cobrable)
         self.assertEqual(arriendo.total_arriendo, 0)
@@ -549,3 +555,158 @@ class CatalogoTipoServicioTests(TestCase):
             reverse('cambiar_estado_arriendo', args=[arriendo.pk]), {'accion': 'finalizar'},
         )
         self.assertEqual(cierre.status_code, 400)
+
+    def test_ambas_tarifas_maquinaria_registro_edicion_y_consulta(self):
+        datos = {
+            'nombre_equipo': 'Equipo con dos tarifas', 'patente': 'xy-987',
+            'id_tipomaquina': self.maquina.id_tipomaquina_id,
+            'id_estadomaquina': self.maquina.id_estadomaquina_id,
+            'tarifa_hectarea': '45000', 'tarifa_hora': '18000', 'maquina_activa': 'on',
+        }
+        alta = reverse('registrar_maquina')
+        self.assertContains(self.client.get(alta), 'name="tarifa_hora"')
+        self.assertRedirects(self.client.post(alta, datos), reverse('maquinarias'))
+        maquina = Maquinaria.objects.get(nombre_equipo=datos['nombre_equipo'])
+        self.assertEqual((maquina.tarifa_hectarea, maquina.tarifa_hora), (45000, 18000))
+        editar = reverse('editar_maquina', args=[maquina.pk])
+        self.assertRedirects(self.client.post(editar, {
+            **datos, 'tarifa_hectarea': '46000', 'tarifa_hora': '19000',
+        }), reverse('maquinarias'))
+        maquina.refresh_from_db()
+        self.assertEqual((maquina.tarifa_hectarea, maquina.tarifa_hora), (46000, 19000))
+        consulta = self.client.get(reverse('datos_arriendo'), {'maquinaria': maquina.pk}).json()['maquinaria']
+        self.assertEqual((consulta['tarifa_hectarea'], consulta['tarifa_hora']), (46000, 19000))
+        self.assertContains(self.client.get(reverse('detalle_maquina', args=[maquina.pk])), 'Tarifa por hora')
+        for campo in ('tarifa_hectarea', 'tarifa_hora'):
+            for valor in ('0', '-1', '1.5', 'NaN', '2147483648', '999999999999999999999'):
+                with self.subTest(campo=campo, valor=valor):
+                    respuesta = self.client.post(editar, {**datos, campo: valor})
+                    self.assertIn(campo, respuesta.context['form'].errors)
+        maquina.refresh_from_db()
+        self.assertEqual((maquina.tarifa_hectarea, maquina.tarifa_hora), (46000, 19000))
+
+    def test_modalidad_explicita_independiente_del_tipo_y_total_no_manipulable(self):
+        TipoServicio.objects.filter(pk=self.tipo.pk).update(unidad_cobro='hectarea')
+        Maquinaria.objects.filter(pk=self.maquina.pk).update(tarifa_hora=18001)
+        self.assertRedirects(self.registrar(
+            unidad_cobro='hora', h_trabajadas='1.25', tarifa_aplicada='1', total_arriendo='1',
+        ), reverse('arriendos'))
+        arriendo = Servicio.objects.get()
+        self.assertEqual(arriendo.unidad_cobro, 'hora')
+        self.assertEqual(arriendo.h_trabajadas, Decimal('1.25'))
+        self.assertEqual(arriendo.tarifa_aplicada, 18001)
+        self.assertEqual(arriendo.total_arriendo, Decimal('22501.25'))
+        self.assertEqual(self.client.get(reverse('cobranza')).context['total_pendiente'], Decimal('22501.25'))
+        eventos = self.client.get(reverse('eventos_arriendos'), {
+            'start': arriendo.fecha_inicio.isoformat(),
+            'end': (arriendo.fecha_inicio + timedelta(days=1)).isoformat(),
+        }).json()
+        evento = next(e for e in eventos if str(e['id']) == str(arriendo.pk))
+        self.assertEqual(evento['extendedProps']['unidad'], 'hora')
+        self.assertEqual(evento['extendedProps']['total'], 22501.25)
+
+    def test_rechaza_cantidades_y_modalidades_invalidas(self):
+        Maquinaria.objects.filter(pk=self.maquina.pk).update(tarifa_hora=20000)
+        for unidad in ('hora', 'hectarea'):
+            for cantidad in ('', '0', '-2', 'NaN', 'Infinity', '1.001', '1000000', 'abc'):
+                with self.subTest(unidad=unidad, cantidad=cantidad):
+                    respuesta = self.registrar(unidad_cobro=unidad, h_trabajadas=cantidad)
+                    self.assertIn('h_trabajadas', respuesta.context['form'].errors)
+        for unidad in ('', 'dia', 'HORAS'):
+            with self.subTest(unidad=unidad):
+                self.assertIn('unidad_cobro', self.registrar(unidad_cobro=unidad).context['form'].errors)
+        self.assertFalse(Servicio.objects.exists())
+
+    def test_rechaza_ambas_modalidades_sin_tarifa(self):
+        for unidad, campo in (('hora', 'tarifa_hora'), ('hectarea', 'tarifa_hectarea')):
+            Maquinaria.objects.filter(pk=self.maquina.pk).update(**{campo: 0})
+            respuesta = self.registrar(unidad_cobro=unidad)
+            self.assertIn('unidad_cobro', respuesta.context['form'].errors)
+        self.assertFalse(Servicio.objects.exists())
+
+    def test_cambio_modalidad_y_maquinaria_toma_tarifa_correcta(self):
+        Maquinaria.objects.filter(pk=self.maquina.pk).update(tarifa_hora=18000)
+        self.registrar()
+        arriendo = Servicio.objects.get()
+        url = reverse('editar_arriendo', args=[arriendo.pk])
+        datos = {**self.datos, 'unidad_cobro': 'hora', 'h_trabajadas': '3.25'}
+        self.assertRedirects(self.client.post(url, datos), reverse('calendario_arriendos'))
+        arriendo.refresh_from_db()
+        self.assertEqual((arriendo.unidad_cobro, arriendo.tarifa_aplicada), ('hora', 18000))
+        self.assertEqual(arriendo.total_arriendo, Decimal('58500.00'))
+        Maquinaria.objects.filter(pk=self.maquina.pk).update(tarifa_hora=25000)
+        self.assertRedirects(self.client.post(url, {**datos, 'h_trabajadas': '4'}), reverse('calendario_arriendos'))
+        arriendo.refresh_from_db()
+        self.assertEqual(arriendo.tarifa_aplicada, 18000)
+        self.assertEqual(arriendo.total_arriendo, Decimal('72000.00'))
+        otra = Maquinaria.objects.create(
+            nombre_equipo='Otro tractor', tarifa_hectarea=50000, tarifa_hora=21000,
+            id_tipomaquina=self.maquina.id_tipomaquina, id_estadomaquina=self.maquina.id_estadomaquina,
+        )
+        self.assertRedirects(self.client.post(url, {**datos, 'id_maquinaria': otra.pk}), reverse('calendario_arriendos'))
+        arriendo.refresh_from_db()
+        self.assertEqual(arriendo.tarifa_aplicada, 21000)
+        self.assertEqual(arriendo.total_arriendo, Decimal('68250.00'))
+        self.assertRedirects(self.client.post(url, {**datos, 'id_maquinaria': otra.pk, 'unidad_cobro': 'hectarea'}), reverse('calendario_arriendos'))
+        arriendo.refresh_from_db()
+        self.assertEqual(arriendo.tarifa_aplicada, 50000)
+
+    def test_abono_horario_bloquea_cambio_modalidad_y_cantidad(self):
+        from uuid import uuid4
+        Maquinaria.objects.filter(pk=self.maquina.pk).update(tarifa_hora=18000)
+        self.registrar(unidad_cobro='hora', h_trabajadas='2')
+        arriendo = Servicio.objects.get()
+        self.client.post(reverse('registrar_pago', args=[arriendo.pk]), {'monto': '1000', 'referencia': uuid4()})
+        self.assertEqual(arriendo.abonos.count(), 1)
+        url = reverse('editar_arriendo', args=[arriendo.pk])
+        for cambios in ({'unidad_cobro': 'hectarea'}, {'h_trabajadas': '3'}):
+            respuesta = self.client.post(url, {**self.datos, 'unidad_cobro': 'hora', 'h_trabajadas': '2', **cambios})
+            self.assertContains(respuesta, 'quedan fijas')
+        arriendo.refresh_from_db()
+        self.assertEqual((arriendo.unidad_cobro, arriendo.h_trabajadas), ('hora', Decimal('2')))
+        self.assertEqual(arriendo.total_arriendo, Decimal('36000'))
+
+    def test_tipo_servicio_no_expone_ni_modifica_unidad(self):
+        admin = get_user_model().objects.create_superuser(username='gestor_modalidades')
+        self.client.force_login(admin)
+        url = reverse('editar_tipo_servicio', args=[self.tipo.pk])
+        self.assertNotContains(self.client.get(url), 'name="unidad_cobro"')
+        self.assertNotContains(self.client.get(reverse('catalogo_servicios')), 'Unidad de cobro')
+        self.assertRedirects(self.client.post(url, {
+            'nombre': self.tipo.nombre, 'activo': 'on', 'unidad_cobro': 'hora',
+            'tipos_maquinaria': [self.maquina.id_tipomaquina_id],
+        }), reverse('catalogo_servicios'))
+        self.tipo.refresh_from_db()
+        self.assertEqual(self.tipo.unidad_cobro, 'hectarea')
+
+    def test_finalizar_no_recalcula_horas_pactadas(self):
+        from unittest.mock import patch
+        from .models import EstadoServicio
+        Maquinaria.objects.filter(pk=self.maquina.pk).update(tarifa_hora=18000)
+        self.registrar(unidad_cobro='hora', h_trabajadas='2.50')
+        arriendo = Servicio.objects.get()
+        EstadoServicio.objects.create(nombre_estado='Finalizado')
+        with patch('app.views.timezone.now', return_value=arriendo.fecha_inicio + timedelta(hours=5)):
+            respuesta = self.client.post(reverse('cambiar_estado_arriendo', args=[arriendo.pk]), {'accion': 'finalizar'})
+        self.assertEqual(respuesta.status_code, 200)
+        arriendo.refresh_from_db()
+        self.assertEqual(arriendo.h_trabajadas, Decimal('2.50'))
+        self.assertEqual(arriendo.total_arriendo, Decimal('45000'))
+
+    def test_limite_decimal_coincide_con_calculo_del_navegador(self):
+        Maquinaria.objects.filter(pk=self.maquina.pk).update(tarifa_hora=2147483647)
+        self.assertRedirects(self.registrar(unidad_cobro='hora', h_trabajadas='999999.99'), reverse('arriendos'))
+        arriendo = Servicio.objects.get()
+        self.assertEqual(arriendo.total_arriendo, Decimal('2147483625525163.53'))
+
+    def test_error_edicion_conserva_datos_originales_para_vista_previa(self):
+        Maquinaria.objects.filter(pk=self.maquina.pk).update(tarifa_hora=18000)
+        self.registrar()
+        arriendo = Servicio.objects.get()
+        respuesta = self.client.post(reverse('editar_arriendo', args=[arriendo.pk]), {
+            **self.datos, 'unidad_cobro': 'hora', 'h_trabajadas': '0',
+        })
+        self.assertContains(respuesta, 'data-unidad-original="hectarea"')
+        self.assertContains(respuesta, 'data-tarifa-aplicada="12000"')
+        arriendo.refresh_from_db()
+        self.assertEqual((arriendo.unidad_cobro, arriendo.tarifa_aplicada), ('hectarea', 12000))

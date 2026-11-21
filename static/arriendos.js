@@ -10,8 +10,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const clienteSelect = document.getElementById('id_clientepredio');
     const tipoServicio = document.getElementById('id_tipo_servicio');
     const opcionesPorServicio = JSON.parse(document.getElementById('maquinaria-por-servicio').textContent);
-    const unidadesPorServicio = JSON.parse(document.getElementById('unidades-por-servicio').textContent);
-    const porHora = () => unidadesPorServicio[tipoServicio.value] === 'hora';
+    const modalidadSelect = document.getElementById('id_unidad_cobro');
+    const porHora = () => modalidadSelect.value === 'hora';
     const maquinariaSelect = document.getElementById('id_maquinaria');
     const hectareasInput = document.getElementById('id_h_trabajadas');
 
@@ -24,14 +24,23 @@ document.addEventListener('DOMContentLoaded', function () {
 
     let tarifaActual = 0;
     let ultimaSolicitud = 0;
+    let maquinariaActual = null;
+    const registrarButton = formulario.querySelector('button[type="submit"]');
 
     // Formato de moneda chilena
     const formatoPesos = valor =>
         new Intl.NumberFormat('es-CL', {
             style: 'currency',
             currency: 'CLP',
-            maximumFractionDigits: 0
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 2
         }).format(valor);
+
+    function formatoCentavos(centavos) {
+        const decimales = centavos % 100n;
+        const pesos = formatoPesos(centavos / 100n);
+        return decimales ? `${pesos},${String(decimales).padStart(2, '0')}` : pesos;
+    }
 
     // Crear fichas informativas de forma segura
     function crearDetalle(contenedor, campos) {
@@ -74,21 +83,52 @@ document.addEventListener('DOMContentLoaded', function () {
     // Calcular el total del arriendo
     function actualizarTotal() {
 
-        const hectareas = Number(hectareasInput.value) || 0;
-
-        const total = tarifaActual * hectareas;
+        const cantidad = Number(hectareasInput.value);
+        const cantidadValida = /^\d+(?:\.\d{1,2})?$/.test(hectareasInput.value)
+            && cantidad > 0 && cantidad <= 999999.99;
+        const partes = hectareasInput.value.split('.');
+        const centesimas = cantidadValida
+            ? BigInt(partes[0]) * 100n + BigInt((partes[1] || '').padEnd(2, '0')) : 0n;
+        const total = centesimas * BigInt(tarifaActual);
 
         const horario = porHora();
-        document.getElementById('campo-hectareas').hidden = horario;
-        hectareasInput.disabled = horario;
+        document.querySelector('#campo-hectareas label').textContent = horario ? 'Cantidad de horas' : 'Cantidad de hectáreas';
+        hectareasInput.required = true;
+        hectareasInput.max = '999999.99';
         document.getElementById('etiqueta-tarifa').textContent = horario ? 'Tarifa por hora' : 'Tarifa por hectárea';
         document.getElementById('etiqueta-cantidad').textContent = horario ? 'Horas trabajadas' : 'Hectáreas';
         tarifaDisplay.textContent = formatoPesos(tarifaActual);
 
         hectareasDisplay.textContent =
-            horario ? 'Al finalizar' : hectareas.toLocaleString('es-CL');
+            cantidadValida ? cantidad.toLocaleString('es-CL') : '0';
 
-        totalDisplay.textContent = horario ? 'Por calcular' : formatoPesos(total);
+        totalDisplay.textContent = formatoCentavos(total);
+        registrarButton.disabled = !cantidadValida || tarifaActual <= 0 || !modalidadSelect.value;
+    }
+
+    function tarifaPara(unidad) {
+        if (!maquinariaActual) return 0;
+        const conservar = maquinariaSelect.value === maquinariaInfo.dataset.maquinariaOriginal
+            && unidad === maquinariaInfo.dataset.unidadOriginal;
+        const tarifa = Number(conservar ? maquinariaInfo.dataset.tarifaAplicada
+            : maquinariaActual[unidad === 'hora' ? 'tarifa_hora' : 'tarifa_hectarea']);
+        return Number.isInteger(tarifa) && tarifa > 0 && tarifa <= 2147483647 ? tarifa : 0;
+    }
+
+    function actualizarModalidad() {
+        modalidadSelect.disabled = !maquinariaActual;
+        for (const opcion of modalidadSelect.options) {
+            if (opcion.value) {
+                opcion.disabled = tarifaPara(opcion.value) <= 0;
+                opcion.textContent = (opcion.value === 'hora' ? 'Hora' : 'Hectárea')
+                    + (opcion.disabled ? ' (sin tarifa disponible)' : '');
+            }
+        }
+        tarifaActual = modalidadSelect.value ? tarifaPara(modalidadSelect.value) : 0;
+        modalidadSelect.setCustomValidity(
+            modalidadSelect.value && tarifaActual <= 0 ? 'Selecciona una modalidad con tarifa disponible.' : ''
+        );
+        actualizarTotal();
     }
 
     // Obtener información del cliente y maquinaria
@@ -108,8 +148,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         // Reiniciar tarifa mientras se consulta la maquinaria.
-        tarifaActual = 0;
-        actualizarTotal();
+        maquinariaActual = null;
+        actualizarModalidad();
 
         try {
 
@@ -151,20 +191,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 const m = datos.maquinaria;
 
-                const maquinariaOriginal = maquinariaInfo.dataset.maquinariaOriginal;
-                const unidad = porHora() ? 'hora' : 'hectarea';
-                const conservarTarifa = maquinariaSelect.value === maquinariaOriginal
-                    && maquinariaInfo.dataset.unidadOriginal === unidad;
-                const tarifa = conservarTarifa
-                    ? maquinariaInfo.dataset.tarifaAplicada
-                    : (porHora() ? m.tarifa_hora : m.tarifa);
-                tarifaActual = Number(tarifa) || 0;
+                maquinariaActual = m;
 
                 crearDetalle(maquinariaInfo, [
                     ['Nombre del equipo', m.nombre],
                     ['Patente', m.patente],
                     ['Tipo de maquinaria', m.tipo],
                     ['Estado operativo', m.estado],
+                    ['Tarifa por hectárea', m.tarifa_hectarea > 0 ? formatoPesos(m.tarifa_hectarea) : 'No disponible'],
+                    ['Tarifa por hora', m.tarifa_hora > 0 ? formatoPesos(m.tarifa_hora) : 'No disponible'],
                     ['Habilitación',
                         m.habilitada === false
                             ? 'Deshabilitada'
@@ -182,7 +217,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 );
             }
 
-            actualizarTotal();
+            actualizarModalidad();
 
         } catch (error) {
 
@@ -213,7 +248,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let texto = 'Selecciona una maquinaria';
         if (!opciones.length) {
             texto = tipoServicio.value
-                ? (porHora() ? 'No hay maquinaria compatible con tarifa por hora' : 'No hay maquinaria compatible y operativa')
+                ? 'No hay maquinaria compatible y operativa'
                 : 'Selecciona primero un tipo de servicio';
         }
         maquinariaSelect.replaceChildren(new Option(texto, ''));
@@ -233,6 +268,7 @@ document.addEventListener('DOMContentLoaded', function () {
     clienteSelect.addEventListener('change', actualizarDatos);
 
     maquinariaSelect.addEventListener('change', actualizarDatos);
+    modalidadSelect.addEventListener('change', actualizarModalidad);
 
     hectareasInput.addEventListener('input', actualizarTotal);
 

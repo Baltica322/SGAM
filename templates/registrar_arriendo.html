@@ -127,6 +127,12 @@
                   {{ form.id_maquinaria }} {{ form.id_maquinaria.errors }}
                 </div>
 
+                <div class="form-field">
+                  {{ form.unidad_cobro.label_tag }}
+                  {{ form.unidad_cobro }} {{ form.unidad_cobro.errors }}
+                  <small>Elige una modalidad con tarifa disponible para este equipo.</small>
+                </div>
+
                 <div class="detail-card" id="maquinaria-info">
                   <p class="empty-info">
                     Selecciona una maquinaria para visualizar sus
@@ -143,7 +149,7 @@
                   <div>
                     <h2>Información del servicio</h2>
                     <p>
-                      Define las fechas y la superficie correspondiente al
+                      Define las fechas y la cantidad correspondiente al
                       trabajo.
                     </p>
                   </div>
@@ -230,7 +236,6 @@
     </div>
 
     {{ form.opciones_maquinaria|json_script:"maquinaria-por-servicio" }}
-    {{ form.unidades_por_servicio|json_script:"unidades-por-servicio" }}
-    <script src="{% static 'arriendos.js' %}?v=3"></script>
+    <script src="{% static 'arriendos.js' %}?v=4"></script>
   </body>
 </html>

@@ -45,7 +45,7 @@
                             <thead>
                                 <tr>
                                     <th scope="col">Nombre</th>
-                                    <th scope="col">Unidad de cobro</th>
+                                    <th scope="col">Maquinarias compatibles</th>
                                     <th scope="col">Estado</th>
                                     {% if perms.app.change_tiposervicio %}<th scope="col">Acciones</th>{% endif %}
                                 </tr>
@@ -54,7 +54,7 @@
                             {% for tipo in pagina %}
                                 <tr>
                                     <td>{{ tipo.nombre }}</td>
-                                    <td>{{ tipo.get_unidad_cobro_display }}</td>
+                                    <td>{% for equipo in tipo.tipos_maquinaria.all %}{{ equipo.nombre_tipo }}{% if not forloop.last %}, {% endif %}{% empty %}Sin compatibilidad configurada{% endfor %}</td>
                                     <td>{{ tipo.activo|yesno:"Activo,Inactivo" }}</td>
                                     {% if perms.app.change_tiposervicio %}
                                     <td><a class="cliente-btn-edit" href="{% url 'editar_tipo_servicio' tipo.pk %}">Editar</a></td>

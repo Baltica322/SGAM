@@ -75,7 +75,7 @@
               method="POST"
               id="arriendo-form"
               data-url="{% url 'datos_arriendo' %}"
-              data-tarifa-aplicada="{{ arriendo.tarifa_aplicada }}"
+              data-tarifa-aplicada="{{ form.tarifa_original }}"
             >
               {% csrf_token %} {% if form.non_field_errors %}
               <div class="form-errors">{{ form.non_field_errors }}</div>
@@ -128,8 +128,14 @@
                   {{ form.id_maquinaria }} {{ form.id_maquinaria.errors }}
                 </div>
 
-                <div class="detail-card" id="maquinaria-info" data-maquinaria-original="{{ arriendo.id_maquinaria_id }}"
-                     data-tarifa-aplicada="{{ arriendo.tarifa_aplicada|stringformat:'d' }}" data-unidad-original="{{ arriendo.unidad_cobro }}">
+                <div class="form-field">
+                  {{ form.unidad_cobro.label_tag }}
+                  {{ form.unidad_cobro }} {{ form.unidad_cobro.errors }}
+                  <small>Elige una modalidad con tarifa disponible para este equipo.</small>
+                </div>
+
+                <div class="detail-card" id="maquinaria-info" data-maquinaria-original="{{ form.maquinaria_original_id }}"
+                     data-tarifa-aplicada="{{ form.tarifa_original|stringformat:'d' }}" data-unidad-original="{{ form.unidad_original }}">
                   <p class="empty-info">
                     Selecciona una maquinaria para visualizar sus
                     características.
@@ -145,7 +151,7 @@
                   <div>
                     <h2>Información del servicio</h2>
                     <p>
-                      Define las fechas y la superficie correspondiente al
+                      Define las fechas y la cantidad correspondiente al
                       trabajo.
                     </p>
                   </div>
@@ -232,7 +238,6 @@
     </div>
 
     {{ form.opciones_maquinaria|json_script:"maquinaria-por-servicio" }}
-    {{ form.unidades_por_servicio|json_script:"unidades-por-servicio" }}
-    <script src="{% static 'arriendos.js' %}?v=3"></script>
+    <script src="{% static 'arriendos.js' %}?v=4"></script>
   </body>
 </html>

@@ -158,7 +158,7 @@ def inicio(request):
     ).exclude(
         id_estadopago__nombre_estado__iexact='Pagado'
     ).filter(
-        Q(unidad_cobro=UnidadCobro.HECTAREA, h_trabajadas__gt=0)
+        Q(h_trabajadas__gt=0)
         | Q(unidad_cobro=UnidadCobro.HORA, id_estadoServicio__nombre_estado__iexact='Finalizado'),
         fecha_vencimiento_pago__gte=ahora,
         fecha_vencimiento_pago__lte=limite_proximos,
@@ -330,12 +330,11 @@ def editar_arriendo(request, arriendo_id):
 
         if form.is_valid():
             cambia_cobro = (
-                {'id_maquinaria', 'h_trabajadas'}.intersection(form.changed_data)
-                or arriendo.unidad_cobro != form.unidad_seleccionada
+                {'id_maquinaria', 'h_trabajadas', 'unidad_cobro'}.intersection(form.changed_data)
             )
             tiene_pago = arriendo.id_estadopago.nombre_estado.strip().lower() == 'pagado' or arriendo.abonos.exists()
             if cambia_cobro and tiene_pago:
-                form.add_error(None, 'La maquinaria, la superficie y la unidad de cobro quedan fijas después de registrar un pago.')
+                form.add_error(None, 'La maquinaria, la cantidad y la modalidad de cobro quedan fijas después de registrar un pago.')
             else:
                 arriendo_editado = form.save(commit=False)
                 arriendo_editado.tarifa_aplicada = form.tarifa_a_aplicar
@@ -427,6 +426,7 @@ def datos_arriendo(request):
                 'tipo': maquinaria.id_tipomaquina.nombre_tipo,
                 'estado': maquinaria.id_estadomaquina.nombre_estado,
                 'tarifa': maquinaria.tarifa_hectarea,
+                'tarifa_hectarea': maquinaria.tarifa_hectarea,
                 'tarifa_hora': maquinaria.tarifa_hora,
                 'habilitada': maquinaria.maquina_activa
             }
@@ -1217,7 +1217,7 @@ def catalogo_servicios(request):
     permisos = ['app.view_tiposervicio', 'app.add_tiposervicio', 'app.change_tiposervicio']
     if not request.user.is_staff or not any(request.user.has_perm(permiso) for permiso in permisos):
         raise PermissionDenied
-    pagina = Paginator(TipoServicio.objects.order_by('nombre', 'pk'), 15).get_page(
+    pagina = Paginator(TipoServicio.objects.prefetch_related('tipos_maquinaria').order_by('nombre', 'pk'), 15).get_page(
         request.GET.get('pagina')
     )
     return render(request, 'catalogo_servicios.html', {'pagina': pagina})

@@ -8,6 +8,11 @@ from django.db.models import Q
 
 
 class CrearArriendoForm(forms.ModelForm):
+    unidad_cobro = forms.ChoiceField(
+        label='Modalidad de cobro',
+        choices=[('', 'Selecciona una modalidad'), *UnidadCobro.choices],
+        widget=forms.Select(attrs={'class': 'form-control'}),
+    )
 
     class Meta:
         model = Servicio
@@ -16,6 +21,7 @@ class CrearArriendoForm(forms.ModelForm):
             'id_clientepredio',
             'tipo_servicio',
             'id_maquinaria',
+            'unidad_cobro',
             'fecha_inicio',
             'fecha_termino',
             'h_trabajadas',
@@ -71,6 +77,15 @@ class CrearArriendoForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
 
         self.maquinaria_original_id = self.instance.id_maquinaria_id
+        self.unidad_original = self.instance.unidad_cobro
+        self.tarifa_original = self.instance.tarifa_aplicada
+        if not self.instance.pk:
+            self.initial['unidad_cobro'] = ''
+        self.unidad_seleccionada = self['unidad_cobro'].value()
+        self.fields['h_trabajadas'].label = (
+            'Cantidad de horas' if self.unidad_seleccionada == UnidadCobro.HORA
+            else 'Cantidad de hectáreas'
+        )
         tipos_permitidos = Q(activo=True)
         tipo_actual = self.instance.tipo_servicio_id
         if self.instance.pk and tipo_actual:
@@ -87,7 +102,6 @@ class CrearArriendoForm(forms.ModelForm):
         campo_maquinaria.queryset = Maquinaria.objects.filter(pk__in=[
             opcion['id'] for opcion in opciones
         ]).order_by('nombre_equipo', 'pk')
-        self.unidad_seleccionada = self.unidades_por_servicio.get(tipo_elegido, UnidadCobro.HECTAREA)
         campo_maquinaria.empty_label = 'Selecciona una maquinaria'
         campo_maquinaria.error_messages['invalid_choice'] = (
             'Selecciona una maquinaria habilitada y compatible con el servicio.'
@@ -109,13 +123,6 @@ class CrearArriendoForm(forms.ModelForm):
         self.fields['fecha_termino'].required = False
 
     @cached_property
-    def unidades_por_servicio(self):
-        unidades = {str(tipo.pk): tipo.unidad_cobro for tipo in self.fields['tipo_servicio'].queryset}
-        if self.instance.pk:
-            unidades[str(self.instance.tipo_servicio_id or '')] = self.instance.unidad_cobro
-        return unidades
-
-    @cached_property
     def opciones_maquinaria(self):
         operativas = list(Maquinaria.objects.filter(
             maquina_activa=True, id_estadomaquina__nombre_estado__iexact='Operativa',
@@ -128,13 +135,10 @@ class CrearArriendoForm(forms.ModelForm):
         for tipo in self.fields['tipo_servicio'].queryset.prefetch_related('tipos_maquinaria'):
             clave = str(tipo.pk)
             tipos_permitidos = {maquinaria.pk for maquinaria in tipo.tipos_maquinaria.all()}
-            es_horario = self.unidades_por_servicio[clave] == UnidadCobro.HORA
             opciones[clave] = [
                 {'id': equipo['id_maquinaria'], 'nombre': equipo['nombre_equipo']}
                 for equipo in operativas
                 if equipo['id_tipomaquina_id'] in tipos_permitidos
-                and (not es_horario or (equipo['tarifa_hora'] or 0) > 0
-                     or (original and clave == tipo_original and equipo['id_maquinaria'] == original.pk))
             ]
 
         # Las asignaciones históricas pueden conservarse aunque el catálogo cambie.
@@ -148,8 +152,8 @@ class CrearArriendoForm(forms.ModelForm):
     def tarifa_a_aplicar(self):
         maquinaria = self.cleaned_data['id_maquinaria']
         if (self.instance.pk and self.maquinaria_original_id == maquinaria.pk
-                and self.instance.unidad_cobro == self.unidad_seleccionada):
-            return self.instance.tarifa_aplicada
+                and self.unidad_original == self.unidad_seleccionada):
+            return self.tarifa_original
         if self.unidad_seleccionada == UnidadCobro.HORA:
             return maquinaria.tarifa_hora
         return maquinaria.tarifa_hectarea
@@ -161,6 +165,7 @@ class CrearArriendoForm(forms.ModelForm):
         termino = cleaned_data.get('fecha_termino')
         hectareas = cleaned_data.get('h_trabajadas')
         maquinaria = cleaned_data.get('id_maquinaria')
+        self.unidad_seleccionada = cleaned_data.get('unidad_cobro')
 
         # 1. Validar orden de las fechas.
         if inicio and termino and termino <= inicio:
@@ -169,16 +174,18 @@ class CrearArriendoForm(forms.ModelForm):
                 'La fecha de término debe ser posterior a la fecha de inicio.'
             )
 
-        # 2. La superficie solo se usa al cobrar por hectárea.
-        if self.unidad_seleccionada == UnidadCobro.HORA:
-            cleaned_data['h_trabajadas'] = None
-            if maquinaria and not self.tarifa_a_aplicar:
-                self.add_error('id_maquinaria', 'Configura una tarifa por hora para esta máquina.')
+        # 2. h_trabajadas almacena la cantidad en la modalidad elegida.
+        if hectareas is None and 'h_trabajadas' not in self.errors:
+            self.add_error('h_trabajadas', 'Ingresa la cantidad de horas o hectáreas.')
         elif hectareas is not None and hectareas <= 0:
             self.add_error(
                 'h_trabajadas',
-                'La cantidad de hectáreas debe ser mayor que cero.'
+                'La cantidad debe ser mayor que cero.'
             )
+        if maquinaria and self.unidad_seleccionada:
+            tarifa = self.tarifa_a_aplicar
+            if tarifa is None or tarifa <= 0 or tarifa > 2147483647:
+                self.add_error('unidad_cobro', 'La maquinaria no tiene una tarifa disponible para esta modalidad.')
 
         # 3. Validar habilitación de la maquinaria.
         if maquinaria:
@@ -241,6 +248,13 @@ class CrearArriendoForm(forms.ModelForm):
 
         return cleaned_data
 
+    def save(self, commit=True):
+        arriendo = super().save(commit=False)
+        arriendo.tarifa_aplicada = self.tarifa_a_aplicar
+        if commit:
+            arriendo.save()
+            self.save_m2m()
+        return arriendo
 
 
 class CrearMaquinariaForm(forms.ModelForm):
@@ -268,6 +282,11 @@ class CrearMaquinariaForm(forms.ModelForm):
             'tarifa_hora': 'Tarifa por hora (opcional)',
             'maquina_activa': 'Máquina activa',
             'foto': 'Foto del equipo (opcional)',
+        }
+
+        help_texts = {
+            'tarifa_hectarea': 'Precio en pesos por cada hectárea.',
+            'tarifa_hora': 'Precio en pesos por cada hora. En blanco, esta modalidad no estará disponible.',
         }
 
         widgets = {
@@ -343,6 +362,13 @@ class CrearMaquinariaForm(forms.ModelForm):
                 'La tarifa debe ser mayor que cero.'
             )
 
+        return tarifa
+
+    def clean_tarifa_hora(self):
+        tarifa = self.cleaned_data.get('tarifa_hora')
+        # tarifa_aplicada usa un INT con signo en los arriendos existentes.
+        if tarifa is not None and tarifa > 2147483647:
+            raise forms.ValidationError('La tarifa no puede superar 2147483647 pesos.')
         return tarifa
 
     def clean_patente(self):
@@ -437,8 +463,7 @@ class FiltrosCobranzaForm(forms.Form):
 class TipoServicioForm(forms.ModelForm):
     class Meta:
         model = TipoServicio
-        fields = ('nombre', 'activo', 'unidad_cobro', 'tipos_maquinaria')
-        labels = {'unidad_cobro': 'Unidad de cobro'}
+        fields = ('nombre', 'activo', 'tipos_maquinaria')
         widgets = {'tipos_maquinaria': forms.CheckboxSelectMultiple}
         help_texts = {
             'tipos_maquinaria': 'Marca los tipos de equipo que pueden realizar este trabajo.',

@@ -147,8 +147,10 @@ class Servicio(models.Model):
 
   @property
   def cantidad_cobrable(self):
-    if not self.cobro_por_hora:
+    # Ambos modos guardan su cantidad en el campo decimal existente.
+    if self.h_trabajadas is not None or not self.cobro_por_hora:
         return self.h_trabajadas
+    # Compatibilidad con arriendos horarios anteriores, sin cantidad pactada.
     if not self.fecha_inicio or not self.fecha_termino:
         return None
     if self.id_estadoServicio.nombre_estado.strip().lower() != 'finalizado':

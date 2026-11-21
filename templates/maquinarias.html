@@ -139,7 +139,10 @@
                                                 </div>
                                             </td>
                                             <td class="plate-cell">{{ maquina.patente|default:"Sin patente" }}</td>
-                                            <td class="rate-cell">${{ maquina.tarifa_hectarea }} <span>/ ha</span></td>
+                                            <td class="rate-cell">
+                                                <div>${{ maquina.tarifa_hectarea }} <span>/ ha</span></div>
+                                                <div>{% if maquina.tarifa_hora %}${{ maquina.tarifa_hora }} <span>/ hora</span>{% else %}<span>Hora: sin tarifa</span>{% endif %}</div>
+                                            </td>
                                             <td>
                                                 <span class="machine-status">
                                                     <span class="machine-status-dot"></span>
