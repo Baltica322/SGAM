@@ -77,10 +77,10 @@
     display: inline-block;
 }
 
-.programmed { background: #2563eb; }
-.progress { background: #d97706; }
-.finished { background: #15803d; }
-.cancelled { background: #64748b; }
+.calendar-legend .legend-dot.programmed { background: #2563eb; }
+.calendar-legend .legend-dot.progress { background: #d97706; }
+.calendar-legend .legend-dot.finished { background: #15803d; }
+.calendar-legend .legend-dot.cancelled { background: #64748b; }
 
 .calendar-card {
     background: #fff;

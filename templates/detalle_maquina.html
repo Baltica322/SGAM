@@ -1,59 +1,320 @@
 {% extends 'catalogo_servicios.html' %}
-{% load humanize %}
+{% load static humanize %}
 
-{% block titulo %}{{ maquina.nombre_equipo }}{% endblock %}
-{% block seccion %}<a href="{% url 'maquinarias' %}">Maquinarias</a> / Ficha{% endblock %}
-{% block encabezado %}{{ maquina.nombre_equipo }}{% endblock %}
-{% block descripcion %}<p>{{ maquina.id_tipomaquina }} · {{ maquina.id_estadomaquina }}</p>{% endblock %}
-{% block accion %}
-    <a class="clientes-btn-clear" href="{% url 'mantenciones_maquina' maquina.pk %}">Mantenciones</a>
-    <a class="clientes-btn-primary" href="{% url 'editar_maquina' maquina.pk %}">Editar equipo</a>
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'detalle_maquina.css' %}">
 {% endblock %}
-{% block contenido %}
-<div class="cliente-form-card">
-    {% if maquina.foto %}
-        <img src="{% url 'foto_maquina' maquina.pk %}" alt="Foto de {{ maquina.nombre_equipo }}"
-             style="display:block; max-width:100%; max-height:340px; border-radius:12px; margin-bottom:16px">
-    {% endif %}
-    <dl class="cliente-form-grid">
-        <div><dt>Patente</dt><dd>{{ maquina.patente|default:"Sin patente" }}</dd></div>
-        <div><dt>Tarifa por hectárea</dt><dd>${{ maquina.tarifa_hectarea|intcomma }}</dd></div>
-        {% if maquina.tarifa_hora %}
-        <div><dt>Tarifa por hora</dt><dd>${{ maquina.tarifa_hora|intcomma }}</dd></div>
-        {% endif %}
-        <div><dt>Habilitación</dt><dd>{{ maquina.maquina_activa|yesno:"Habilitada,Deshabilitada" }}</dd></div>
-        <div>
-            <dt>Última mantención</dt>
-            <dd>{% if ultima_mantencion %}{{ ultima_mantencion.fecha|date:"d/m/Y" }}{% else %}Sin registros{% endif %}</dd>
-        </div>
-        {% if ultima_mantencion.proxima_fecha %}
-        <div><dt>Próxima mantención</dt><dd>{{ ultima_mantencion.proxima_fecha|date:"d/m/Y" }}</dd></div>
-        {% endif %}
-    </dl>
-</div>
-<div class="clientes-table-card">
-    <div class="clientes-table-scroll">
-        <table class="clientes-table">
-            <caption>Historial de arriendos</caption>
-            <thead><tr>
-                <th scope="col">Inicio</th><th scope="col">Cliente</th><th scope="col">Trabajo</th>
-                <th scope="col">Cantidad facturable</th><th scope="col">Estado</th>
-            </tr></thead>
-            <tbody>
-                {% for arriendo in pagina %}
-                    <tr>
-                        <td>{{ arriendo.fecha_inicio|date:"d/m/Y H:i" }}</td>
-                        <td>{{ arriendo.id_clientepredio }}</td>
-                        <td>{{ arriendo.tipo_servicio|default:"Sin clasificar" }}</td>
-                        <td>{% if arriendo.cantidad_cobrable is not None %}{{ arriendo.cantidad_cobrable|floatformat:-4 }} {{ arriendo.get_unidad_cobro_display|lower }}{% else %}—{% endif %}</td>
-                        <td>{{ arriendo.id_estadoServicio }}</td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="5" class="clientes-empty">Este equipo todavía no tiene arriendos.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+
+{% block titulo %}
+    {{ maquina.nombre_equipo }}
+{% endblock %}
+
+{% block seccion %}
+    <a href="{% url 'maquinarias' %}">Maquinarias</a> / Ficha
+{% endblock %}
+
+{% block encabezado %}
+    {{ maquina.nombre_equipo }}
+{% endblock %}
+
+{% block descripcion %}
+    <p>Ficha técnica e historial operativo del equipo.</p>
+{% endblock %}
+
+{% block accion %}
+
+    <div class="ficha-actions">
+
+        <a class="ficha-btn ficha-btn-secondary"
+           href="{% url 'mantenciones_maquina' maquina.pk %}">
+            Mantenciones
+        </a>
+
+        <a class="ficha-btn ficha-btn-primary"
+           href="{% url 'editar_maquina' maquina.pk %}">
+            Editar equipo
+        </a>
+
     </div>
-    {% include 'paginacion.html' %}
+
+{% endblock %}
+
+{% block contenido %}
+
+<div class="ficha-workspace">
+
+    <!-- VOLVER AL INVENTARIO -->
+    <a href="{% url 'maquinarias' %}" class="ficha-back">
+        ← Volver a maquinarias
+    </a>
+
+    <!-- INFORMACIÓN GENERAL -->
+    <section class="ficha-card">
+
+        <div class="ficha-card-header">
+            <div>
+                <span class="ficha-eyebrow">INVENTARIO DE EQUIPOS</span>
+                <h2>Información general</h2>
+                <p>Identificación y características de la maquinaria.</p>
+            </div>
+        </div>
+
+        <div class="ficha-overview">
+
+            <!-- FOTOGRAFÍA -->
+            <div class="ficha-photo">
+
+                {% if maquina.foto %}
+
+                    <img src="{% url 'foto_maquina' maquina.pk %}"
+                        alt="Fotografía de {{ maquina.nombre_equipo }}">
+
+                {% elif 'lexion' in maquina.nombre_equipo|lower %}
+
+                    <img src="{% static 'maquinaria/claas_lexion_7600.jpg' %}"
+                        alt="Claas Lexion 7600">
+
+                {% elif 'roll-belt' in maquina.nombre_equipo|lower %}
+
+                    <img src="{% static 'maquinaria/New_Holland_Roll-Belt_150.jpg' %}"
+                        alt="New Holland Roll-Belt 150">
+
+                {% else %}
+
+                    <div class="ficha-photo-empty">
+                        <span>🚜</span>
+                        <strong>Sin fotografía</strong>
+                        <small>Este equipo no tiene una imagen registrada.</small>
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+            <!-- IDENTIFICACIÓN -->
+            <div class="ficha-identity">
+
+                <span class="ficha-eyebrow">MAQUINARIA AGRÍCOLA</span>
+
+                <h2>{{ maquina.nombre_equipo }}</h2>
+
+                <p>{{ maquina.id_tipomaquina }}</p>
+
+                <div class="ficha-badges">
+
+                    {% if maquina.id_estadomaquina.nombre_estado|lower == 'operativa' %}
+
+                        <span class="ficha-badge ficha-success">
+                            {{ maquina.id_estadomaquina }}
+                        </span>
+
+                    {% else %}
+
+                        <span class="ficha-badge ficha-warning">
+                            {{ maquina.id_estadomaquina }}
+                        </span>
+
+                    {% endif %}
+
+                    {% if maquina.maquina_activa %}
+
+                        <span class="ficha-badge ficha-success">
+                            Habilitada
+                        </span>
+
+                    {% else %}
+
+                        <span class="ficha-badge ficha-danger">
+                            Deshabilitada
+                        </span>
+
+                    {% endif %}
+
+                </div>
+
+                <div class="ficha-plate">
+
+                    <span>Patente del equipo</span>
+
+                    <strong>
+                        {{ maquina.patente|default:"Sin patente" }}
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- TARIFAS Y MANTENCIONES -->
+    <section class="ficha-metrics">
+
+        <article class="ficha-metric">
+
+            <span>Tarifa por hectárea</span>
+
+            <strong class="ficha-price">
+                ${{ maquina.tarifa_hectarea|intcomma }}
+            </strong>
+
+            <small>Cobro por superficie trabajada</small>
+
+        </article>
+
+        <article class="ficha-metric">
+
+            <span>Tarifa por hora</span>
+
+            <strong class="ficha-price">
+                {% if maquina.tarifa_hora %}
+                    ${{ maquina.tarifa_hora|intcomma }}
+                {% else %}
+                    —
+                {% endif %}
+            </strong>
+
+            <small>Cobro por tiempo de trabajo</small>
+
+        </article>
+
+        <article class="ficha-metric">
+
+            <span>Última mantención</span>
+
+            <strong>
+                {% if ultima_mantencion %}
+                    {{ ultima_mantencion.fecha|date:"d/m/Y" }}
+                {% else %}
+                    Sin registros
+                {% endif %}
+            </strong>
+
+            <small>Última mantención registrada</small>
+
+        </article>
+
+        <article class="ficha-metric">
+
+            <span>Próxima mantención</span>
+
+            <strong>
+                {% if ultima_mantencion.proxima_fecha %}
+                    {{ ultima_mantencion.proxima_fecha|date:"d/m/Y" }}
+                {% else %}
+                    Sin definir
+                {% endif %}
+            </strong>
+
+            <small>Fecha prevista de mantenimiento</small>
+
+        </article>
+
+    </section>
+
+
+    <!-- HISTORIAL DE ARRIENDOS -->
+    <section class="ficha-card ficha-history">
+
+        <div class="ficha-card-header">
+
+            <div>
+                <span class="ficha-eyebrow">ACTIVIDAD DEL EQUIPO</span>
+
+                <h2>Historial de arriendos</h2>
+
+                <p>Registro de los servicios realizados y programados.</p>
+            </div>
+
+        </div>
+
+        <div class="ficha-table-scroll">
+
+            <table class="ficha-table">
+
+                <thead>
+                    <tr>
+                        <th scope="col">Fecha de inicio</th>
+                        <th scope="col">Cliente</th>
+                        <th scope="col">Trabajo</th>
+                        <th scope="col">Cantidad facturable</th>
+                        <th scope="col">Estado</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for arriendo in pagina %}
+
+                        <tr>
+
+                            <td>
+                                {{ arriendo.fecha_inicio|date:"d/m/Y H:i" }}
+                            </td>
+
+                            <td>
+                                <strong>{{ arriendo.id_clientepredio }}</strong>
+                            </td>
+
+                            <td>
+                                {{ arriendo.tipo_servicio|default:"Sin clasificar" }}
+                            </td>
+
+                            <td>
+                                {% if arriendo.cantidad_cobrable is not None %}
+
+                                    {{ arriendo.cantidad_cobrable|floatformat:-4 }}
+                                    {{ arriendo.get_unidad_cobro_display|lower }}
+
+                                {% else %}
+
+                                    —
+
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <span class="ficha-badge estado-{{ arriendo.id_estadoServicio.nombre_estado|slugify }}">
+                                    {{ arriendo.id_estadoServicio }}
+                                </span>
+                            </td>
+
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="5">
+
+                                <div class="ficha-empty">
+
+                                    <span>▦</span>
+
+                                    <strong>Sin arriendos registrados</strong>
+
+                                    <p>
+                                        Este equipo todavía no tiene servicios asociados.
+                                    </p>
+
+                                </div>
+
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% include 'paginacion.html' %}
+
+    </section>
+
 </div>
+
 {% endblock %}

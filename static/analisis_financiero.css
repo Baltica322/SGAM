@@ -1,0 +1,370 @@
+/* ==========================================
+   SGAM - ANÁLISIS FINANCIERO
+========================================== */
+
+.main-content:has(.analisis-workspace) {
+    min-width: 0;
+}
+
+.workspace:has(.analisis-workspace),
+.clientes-workspace:has(.analisis-workspace) {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    box-sizing: border-box;
+    margin-inline: 0;
+}
+
+.analisis-workspace {
+    width: 100%;
+    min-width: 0;
+    padding-bottom: 35px;
+
+    --analisis-green: #2b6046;
+    --analisis-dark: #17382b;
+    --analisis-border: #dce5df;
+    --analisis-muted: #64786c;
+}
+
+.analisis-workspace *,
+.analisis-workspace *::before,
+.analisis-workspace *::after {
+    box-sizing: border-box;
+}
+
+
+/* ==========================================
+   FILTROS
+========================================== */
+
+.analisis-filtros {
+    padding: 22px;
+    margin-bottom: 22px;
+
+    background: #ffffff;
+    border: 1px solid #dce5df;
+    border-radius: 12px;
+}
+
+.analisis-filter-heading {
+    margin-bottom: 20px;
+}
+
+.analisis-filter-heading h2 {
+    color: #17382b;
+    font-size: 16px;
+    margin: 0 0 5px;
+}
+
+.analisis-filter-heading p {
+    color: #64786c;
+    font-size: 12px;
+    margin: 0;
+}
+
+.analisis-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(100%, 190px), 1fr)
+    );
+
+    gap: 15px;
+}
+
+.analisis-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.analisis-field label {
+    color: #425c4c;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.analisis-field input,
+.analisis-field select {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+
+    padding: 10px 12px;
+
+    background: #f9fbfa;
+    border: 1px solid #dce5df;
+    border-radius: 8px;
+
+    font-family: inherit;
+    font-size: 13px;
+    color: #17382b;
+}
+
+.analisis-field input:focus,
+.analisis-field select:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: #398057;
+    box-shadow: 0 0 0 3px rgba(57, 128, 87, 0.10);
+}
+
+.analisis-filtros .errorlist {
+    color: #dc2626;
+    font-size: 12px;
+    list-style: none;
+    padding: 0;
+    margin: 6px 0;
+}
+
+
+/* BOTONES DE FILTROS */
+
+.analisis-filter-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.analisis-btn-primary,
+.analisis-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 40px;
+    padding: 10px 18px;
+
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    text-decoration: none;
+
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.analisis-btn-primary {
+    background: #2b6046;
+    border: 1px solid #2b6046;
+    color: #ffffff;
+}
+
+.analisis-btn-primary:hover {
+    background: #214b37;
+}
+
+.analisis-btn-secondary {
+    background: #ffffff;
+    border: 1px solid #dce5df;
+    color: #64786c;
+}
+
+.analisis-btn-secondary:hover {
+    background: #edf3ef;
+}
+
+
+/* ==========================================
+   KPI FINANCIEROS
+========================================== */
+
+.analisis-money {
+    font-size: clamp(19px, 1.8vw, 27px);
+}
+
+
+/* ==========================================
+   DISTRIBUCIÓN DE GRÁFICOS
+========================================== */
+
+.analisis-chart-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+}
+
+.analisis-card {
+    display: flex;
+    flex-direction: column;
+
+    min-width: 0;
+    padding: 24px;
+
+    background: #ffffff;
+    border: 1px solid #dce5df;
+    border-radius: 12px;
+}
+
+.analisis-card-full {
+    grid-column: 1 / -1;
+}
+
+.analisis-card-header {
+    margin-bottom: 22px;
+}
+
+.analisis-eyebrow {
+    color: #64786c;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+}
+
+.analisis-card-header h2 {
+    margin: 7px 0 5px;
+    color: #17382b;
+    font-size: 17px;
+}
+
+.analisis-card-header p {
+    color: #7b8e83;
+    font-size: 12px;
+    line-height: 1.6;
+    margin: 0;
+}
+
+
+/* ==========================================
+   CONTENEDORES DE GRÁFICOS
+========================================== */
+
+.analisis-chart-container {
+    position: relative;
+    width: 100%;
+    height: 285px;
+    min-width: 0;
+}
+
+.analisis-chart-container.analisis-chart-large {
+    height: 340px;
+}
+
+.analisis-chart-container canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+
+/* ==========================================
+   MEDIDOR DE EFICIENCIA
+========================================== */
+
+.analisis-gauge-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    flex: 1;
+    gap: 20px;
+}
+
+.analisis-gauge-container {
+    position: relative;
+
+    width: 100%;
+    max-width: 210px;
+    height: 210px;
+}
+
+.analisis-gauge-value {
+    position: absolute;
+    inset: 0;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+
+    pointer-events: none;
+}
+
+.analisis-gauge-value strong {
+    font-size: 31px;
+    font-weight: 750;
+    color: #17382b;
+}
+
+.analisis-gauge-value span {
+    font-size: 11px;
+    color: #64786c;
+}
+
+.analisis-gauge-details {
+    width: 100%;
+    max-width: 340px;
+
+    padding: 14px 18px;
+
+    background: #f7faf8;
+    border: 1px solid #e3ebe5;
+    border-radius: 9px;
+}
+
+.analisis-gauge-details > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+
+    padding: 8px 0;
+}
+
+.analisis-gauge-details span {
+    color: #64786c;
+    font-size: 12px;
+}
+
+.analisis-gauge-details strong {
+    color: #17382b;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.analisis-gauge-details .analisis-positive {
+    color: #15803d;
+}
+
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
+@media (max-width: 950px) {
+
+    .analisis-chart-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .analisis-chart-container.analisis-chart-large {
+        height: 300px;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .analisis-card,
+    .analisis-filtros {
+        padding: 16px;
+    }
+
+    .analisis-chart-grid {
+        gap: 15px;
+    }
+
+    .analisis-chart-container {
+        height: 260px;
+    }
+
+    .analisis-filter-actions > * {
+        flex: 1;
+    }
+}

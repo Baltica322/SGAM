@@ -36,7 +36,7 @@ from .models import (
 )
 from .forms import (
     CrearArriendoForm, CrearMaquinariaForm, RegistrarMaquinariaForm, ClientePredioForm,
-    FiltrosCobranzaForm, RegistrarAbonoForm, TipoServicioForm, TipoMaquinariaForm, MantencionForm,
+    FiltrosCobranzaForm, RegistrarAbonoForm, TipoServicioForm, TipoMaquinariaForm, MantencionForm, FiltrosCobranzaSimpleForm
 )
 
 
@@ -266,6 +266,26 @@ def arriendos(request):
         id_estadoServicio__nombre_estado__iexact='Finalizado'
     ).count()
 
+    # INDICADORES KPI
+
+    servicios = Servicio.objects.all()
+
+    programados = servicios.filter(
+        id_estadoServicio__nombre_estado__iexact='Programado'
+    ).count()
+
+    en_curso = servicios.filter(
+        id_estadoServicio__nombre_estado__iexact='En curso'
+    ).count()
+
+    finalizados = servicios.filter(
+        id_estadoServicio__nombre_estado__iexact='Finalizado'
+    ).count()
+
+    cancelados = servicios.filter(
+        id_estadoServicio__nombre_estado__iexact='Cancelado'
+    ).count()
+
     # Buscar por cliente, predio, maquinaria o tipo de servicio
     if busqueda:
         lista_arriendos = lista_arriendos.filter(
@@ -305,6 +325,10 @@ def arriendos(request):
         'programados': programados,
         'finalizados': finalizados,
         'total_filtrados': pagina.paginator.count,
+        'programados': programados,
+        'en_curso': en_curso,
+        'finalizados': finalizados,
+        'cancelados': cancelados,
     }
 
     return render(request, 'arriendos.html', contexto)
@@ -987,67 +1011,306 @@ def eliminar_cliente(request, cliente_id):
     return redirect('clientes')
 
 
-# ==========================================
-# REPORTES Y CONTROL DE PAGOS
-# ==========================================
-
 def registros_cobranza(filtros):
+
     servicios = Servicio.objects.exclude(
-        id_estadoServicio__nombre_estado__iexact='Cancelado',
+        id_estadoServicio__nombre_estado__iexact='Cancelado'
     ).select_related(
-        'id_clientepredio', 'id_maquinaria', 'id_estadopago', 'id_estadoServicio', 'tipo_servicio',
+        'id_clientepredio',
+        'id_maquinaria',
+        'id_maquinaria__id_tipomaquina',
+        'id_estadopago',
+        'id_estadoServicio',
+        'tipo_servicio',
     )
+
+    # ==========================================
+    # BÚSQUEDA GENERAL
+    # ==========================================
+
     if buscar := filtros.get('buscar'):
+
         servicios = servicios.filter(
             Q(id_clientepredio__nombre__icontains=buscar)
             | Q(id_clientepredio__apellido__icontains=buscar)
+            | Q(id_clientepredio__direccion_predio__icontains=buscar)
             | Q(id_maquinaria__nombre_equipo__icontains=buscar)
             | Q(id_maquinaria__patente__icontains=buscar)
             | Q(tipo_servicio__nombre__icontains=buscar)
         )
+
+    # ==========================================
+    # FILTROS DE FECHAS
+    # ==========================================
+
+    campos_fecha = {
+        'inicio': 'fecha_inicio',
+        'termino': 'fecha_termino',
+        'vencimiento': 'fecha_vencimiento_pago',
+        'pago': 'fecha_pago',
+    }
+
+    campo_fecha = campos_fecha.get(
+        filtros.get('tipo_fecha'),
+        'fecha_inicio'
+    )
+
     if desde := filtros.get('desde'):
-        inicio = timezone.make_aware(datetime.combine(desde, time.min))
-        servicios = servicios.filter(fecha_inicio__gte=inicio)
+
+        inicio = timezone.make_aware(
+            datetime.combine(desde, time.min)
+        )
+
+        servicios = servicios.filter(
+            **{f'{campo_fecha}__gte': inicio}
+        )
+
     if hasta := filtros.get('hasta'):
-        fin = timezone.make_aware(datetime.combine(hasta, time.max))
-        servicios = servicios.filter(fecha_inicio__lte=fin)
+
+        fin = timezone.make_aware(
+            datetime.combine(hasta, time.max)
+        )
+
+        servicios = servicios.filter(
+            **{f'{campo_fecha}__lte': fin}
+        )
+
+    # ==========================================
+    # CLIENTE
+    # ==========================================
+
+    if cliente := filtros.get('cliente'):
+
+        servicios = servicios.filter(
+            id_clientepredio=cliente
+        )
+
+    # ==========================================
+    # MAQUINARIA
+    # ==========================================
+
+    if maquinaria := filtros.get('maquinaria'):
+
+        servicios = servicios.filter(
+            id_maquinaria=maquinaria
+        )
+
+    if tipo_maquinaria := filtros.get('tipo_maquinaria'):
+
+        servicios = servicios.filter(
+            id_maquinaria__id_tipomaquina=tipo_maquinaria
+        )
+
+    # ==========================================
+    # TIPO Y ESTADO DEL SERVICIO
+    # ==========================================
+
+    if tipo_servicio := filtros.get('tipo_servicio'):
+
+        servicios = servicios.filter(
+            tipo_servicio=tipo_servicio
+        )
+
+    if estado_servicio := filtros.get('estado_servicio'):
+
+        servicios = servicios.filter(
+            id_estadoServicio=estado_servicio
+        )
+
+    # ==========================================
+    # CALCULAR INFORMACIÓN FINANCIERA
+    # ==========================================
 
     ahora = timezone.now()
-    for servicio in servicios.annotate(abonado=Sum('abonos__monto')).order_by('-fecha_inicio', '-pk'):
+
+    registros = []
+
+    servicios = servicios.annotate(
+        abonado=Sum('abonos__monto')
+    ).order_by('-fecha_inicio', '-pk')
+
+    for servicio in servicios:
+
+        # Modalidad de cobro
+        unidad = filtros.get('unidad')
+
+        if unidad == 'hora' and not servicio.cobro_por_hora:
+            continue
+
+        if unidad == 'hectarea' and servicio.cobro_por_hora:
+            continue
+
+        # Montos del servicio
         monto = servicio.total_arriendo
-        pagado = servicio.id_estadopago.nombre_estado.strip().lower() == 'pagado'
-        recibido = monto if pagado else (servicio.abonado or Decimal('0'))
+
+        pagado = (
+            servicio.id_estadopago.nombre_estado
+            .strip().lower() == 'pagado'
+        )
+
+        recibido = (
+            monto if pagado
+            else servicio.abonado or Decimal('0')
+        )
+
         saldo = monto - recibido
+
         vencimiento = servicio.fecha_vencimiento_pago
+
+        # ======================================
+        # DETERMINAR ESTADO DEL PAGO
+        # ======================================
+
         if pagado:
+
             estado = 'Pagado'
-        elif servicio.cobro_por_hora and servicio.cantidad_cobrable is None:
+
+        elif (
+            servicio.cobro_por_hora
+            and servicio.cantidad_cobrable is None
+        ):
+
             estado = 'Sin finalizar'
+
         elif saldo > 0 and vencimiento and vencimiento < ahora:
+
             estado = 'Vencido'
+
         elif recibido > 0:
+
             estado = 'Parcial'
+
         else:
+
             estado = 'Pendiente'
+
+        # ======================================
+        # FILTRO POR ESTADO DEL PAGO
+        # ======================================
 
         if filtros.get('estado') and estado != filtros['estado']:
             continue
-        yield {
-            'id': servicio.pk,
-            'cliente': str(servicio.id_clientepredio),
-            'maquinaria': servicio.id_maquinaria.nombre_equipo,
-            'maquinaria_id': servicio.id_maquinaria_id,
-            'tipo': str(servicio.tipo_servicio or 'Sin clasificar'),
-            'unidad': servicio.get_unidad_cobro_display(),
-            'fecha_inicio': servicio.fecha_inicio,
-            'fecha_vencimiento': vencimiento,
-            'monto': monto,
-            'recibido': recibido,
-            'saldo': saldo,
-            'estado': estado,
-            'pagado': pagado,
-        }
 
+        # ======================================
+        # FILTROS POR MONTOS
+        # ======================================
+
+        monto_minimo = filtros.get('monto_minimo')
+        monto_maximo = filtros.get('monto_maximo')
+        saldo_minimo = filtros.get('saldo_minimo')
+
+        if monto_minimo is not None and monto < monto_minimo:
+            continue
+
+        if monto_maximo is not None and monto > monto_maximo:
+            continue
+
+        if saldo_minimo is not None and saldo < saldo_minimo:
+            continue
+
+        # ======================================
+        # CONSTRUIR REGISTRO
+        # ======================================
+
+        registros.append({
+            'id': servicio.pk,
+
+            'cliente': str(servicio.id_clientepredio),
+
+            'predio': (
+                servicio.id_clientepredio.direccion_predio
+            ),
+
+            'maquinaria': servicio.id_maquinaria.nombre_equipo,
+
+            'maquinaria_id': servicio.id_maquinaria_id,
+
+            'tipo_maquinaria': (
+                servicio.id_maquinaria.id_tipomaquina.nombre_tipo
+            ),
+
+            'patente': (
+                servicio.id_maquinaria.patente or 'Sin patente'
+            ),
+
+            'tipo': str(
+                servicio.tipo_servicio or 'Sin clasificar'
+            ),
+
+            'unidad': servicio.get_unidad_cobro_display(),
+
+            'cantidad': servicio.cantidad_cobrable,
+
+            'tarifa': servicio.tarifa_aplicada,
+
+            'fecha_inicio': servicio.fecha_inicio,
+
+            'fecha_termino': servicio.fecha_termino,
+
+            'fecha_vencimiento': vencimiento,
+
+            'fecha_pago': servicio.fecha_pago,
+
+            'estado_servicio': (
+                servicio.id_estadoServicio.nombre_estado
+            ),
+
+            'monto': monto,
+
+            'recibido': recibido,
+
+            'saldo': saldo,
+
+            'estado': estado,
+
+            'pagado': pagado,
+        })
+
+    # ==========================================
+    # ORDENAMIENTO
+    # ==========================================
+
+    ordenar = filtros.get('ordenar', 'recientes')
+
+    if ordenar == 'antiguos':
+
+        registros.sort(
+            key=lambda fila: fila['fecha_inicio']
+        )
+
+    elif ordenar == 'monto_mayor':
+
+        registros.sort(
+            key=lambda fila: fila['monto'],
+            reverse=True
+        )
+
+    elif ordenar == 'monto_menor':
+
+        registros.sort(
+            key=lambda fila: fila['monto']
+        )
+
+    elif ordenar == 'saldo_mayor':
+
+        registros.sort(
+            key=lambda fila: fila['saldo'],
+            reverse=True
+        )
+
+    elif ordenar == 'cliente':
+
+        registros.sort(
+            key=lambda fila: fila['cliente'].casefold()
+        )
+
+    elif ordenar == 'maquinaria':
+
+        registros.sort(
+            key=lambda fila: fila['maquinaria'].casefold()
+        )
+
+    return registros
 
 def resumir_cobranza(registros):
     por_maquina = {}
@@ -1107,56 +1370,234 @@ def exportar_cobranza(registros, formato):
                                fila['recaudado'], fila['pendiente']])
     return respuesta
 
+@login_required
+def analisis_financiero(request):
+
+    filtros = FiltrosCobranzaForm(request.GET)
+
+    registros = (
+        list(registros_cobranza(filtros.cleaned_data))
+        if filtros.is_valid() else []
+    )
+
+    # RESÚMENES FINANCIEROS
+
+    maquinas, meses = resumir_cobranza(registros)
+
+    total_facturado = sum(
+        fila['monto'] for fila in registros
+    )
+
+    total_recaudado = sum(
+        fila['recibido'] for fila in registros
+    )
+
+    total_pendiente = sum(
+        fila['saldo'] for fila in registros
+    )
+
+    total_vencido = sum(
+        fila['saldo'] for fila in registros
+        if fila['estado'] == 'Vencido'
+    )
+
+    # EFICIENCIA DE COBRANZA
+
+    eficiencia_cobranza = (
+        round(total_recaudado / total_facturado * 100, 2)
+        if total_facturado > 0 else 0
+    )
+
+    # DISTRIBUCIÓN DE ESTADOS DE PAGO
+
+    estados_pago = {
+        'Pagado': 0,
+        'Parcial': 0,
+        'Pendiente': 0,
+        'Vencido': 0,
+        'Sin finalizar': 0,
+    }
+
+    for fila in registros:
+
+        estado = fila['estado']
+
+        if estado in estados_pago:
+            estados_pago[estado] += 1
+
+    contexto = {
+        'filtros': filtros,
+
+        'total_facturado': total_facturado,
+        'total_recaudado': total_recaudado,
+        'total_pendiente': total_pendiente,
+        'total_vencido': total_vencido,
+
+        'eficiencia_cobranza': eficiencia_cobranza,
+        'total_registros': len(registros),
+
+        'datos_maquinarias': maquinas,
+        'datos_mensuales': meses,
+
+        'grafico_maquinarias': [
+            {
+                'maquinaria': fila['maquinaria'],
+                'facturado': float(fila['facturado']),
+                'recaudado': float(fila['recaudado']),
+            }
+            for fila in maquinas
+        ],
+
+        'grafico_mensual': [
+            {
+                'mes': fila['mes'],
+                'facturado': float(fila['facturado']),
+                'recaudado': float(fila['recaudado']),
+            }
+            for fila in meses
+        ],
+
+        'grafico_estados_pago': [
+            {
+                'estado': estado,
+                'cantidad': cantidad,
+            }
+            for estado, cantidad in estados_pago.items()
+        ],
+    }
+
+    return render(
+        request,
+        'analisis_financiero.html',
+        contexto
+    )
 
 @login_required
 def reportes_pagos(request, cobranza=False):
-    filtros = FiltrosCobranzaForm(request.GET)
-    validos = filtros.is_valid()
-    registros = list(registros_cobranza(filtros.cleaned_data)) if validos else []
-    formato = request.GET.get('exportar')
-    if not cobranza and validos and formato == 'pdf':
-        pdf = generar_pdf_cobranza(registros, filtros.cleaned_data)
-        return FileResponse(pdf, as_attachment=True, filename='sgam-reporte-financiero.pdf')
-    if not cobranza and validos and formato in {'detalle', 'maquinaria', 'mensual'}:
-        return exportar_cobranza(registros, formato)
 
-    pagina = Paginator(registros, 15).get_page(request.GET.get('pagina'))
     if cobranza:
+        filtros = FiltrosCobranzaSimpleForm(request.GET)
+    else:
+        filtros = FiltrosCobranzaForm(request.GET)
+    
+    validos = filtros.is_valid()
+
+    registros = (
+        list(registros_cobranza(filtros.cleaned_data))
+        if validos else []
+    )
+
+    # EXPORTACIÓN DE REPORTES
+
+    formato = request.GET.get('exportar')
+
+    if not cobranza and validos:
+
+        if formato == 'pdf':
+
+            pdf = generar_pdf_cobranza(
+                registros,
+                filtros.cleaned_data
+            )
+
+            return FileResponse(
+                pdf,
+                as_attachment=True,
+                filename='sgam-reporte-financiero.pdf'
+            )
+
+        if formato in {'detalle', 'maquinaria', 'mensual'}:
+
+            return exportar_cobranza(registros, formato)
+
+
+    # PAGINACIÓN
+
+    por_pagina = (
+        int(filtros.cleaned_data.get('por_pagina') or 15)
+        if validos else 15
+    )
+
+    pagina = Paginator(
+        registros,
+        por_pagina
+    ).get_page(request.GET.get('pagina'))
+
+
+    # HISTORIAL DE ABONOS
+
+    if cobranza:
+
         abonos_por_servicio = defaultdict(list)
+
         ids = [fila['id'] for fila in pagina]
-        for abono in Abono.objects.filter(servicio_id__in=ids).select_related('registrado_por'):
+
+        for abono in Abono.objects.filter(
+            servicio_id__in=ids
+        ).select_related('registrado_por'):
+
             abonos_por_servicio[abono.servicio_id].append(abono)
+
         for fila in pagina:
+
             fila['abonos'] = abonos_por_servicio[fila['id']]
             fila['referencia'] = uuid4()
 
-    vencidos = [fila for fila in registros if fila['estado'] == 'Vencido']
-    cantidad_pagados = sum(fila['pagado'] for fila in registros)
-    maquinas, meses = ([], []) if cobranza else resumir_cobranza(registros)
-    return render(request, 'reportes_pagos.html', {
+
+    # INDICADORES FINANCIEROS
+
+    vencidos = [
+        fila for fila in registros
+        if fila['estado'] == 'Vencido'
+    ]
+
+    cantidad_pagados = sum(
+        fila['pagado'] for fila in registros
+    )
+
+    cantidad_parciales = sum(
+        fila['estado'] == 'Parcial' for fila in registros
+    )
+
+    cantidad_pendientes = sum(
+        fila['estado'] == 'Pendiente' for fila in registros
+    )
+
+    contexto = {
         'cobranza': cobranza,
         'filtros': filtros,
         'pagina': pagina,
         'registros': pagina,
-        'total_facturado': sum(fila['monto'] for fila in registros),
-        'total_recaudado': sum(fila['recibido'] for fila in registros),
-        'total_pendiente': sum(fila['saldo'] for fila in registros),
-        'total_vencido': sum(fila['saldo'] for fila in vencidos),
-        'cantidad_pagados': cantidad_pagados,
-        'cantidad_pendientes': len(registros) - cantidad_pagados,
-        'cantidad_vencidos': len(vencidos),
-        'datos_maquinarias': maquinas,
-        'datos_mensuales': meses,
-        'grafico_maquinarias': [
-            {'maquinaria': fila['maquinaria'], 'facturado': float(fila['facturado']),
-             'recaudado': float(fila['recaudado'])} for fila in maquinas
-        ],
-        'grafico_mensual': [
-            {'mes': fila['mes'], 'facturado': float(fila['facturado']),
-             'recaudado': float(fila['recaudado'])} for fila in meses
-        ],
-    })
 
+        'total_registros': len(registros),
+
+        'total_facturado': sum(
+            fila['monto'] for fila in registros
+        ),
+
+        'total_recaudado': sum(
+            fila['recibido'] for fila in registros
+        ),
+
+        'total_pendiente': sum(
+            fila['saldo'] for fila in registros
+        ),
+
+        'total_vencido': sum(
+            fila['saldo'] for fila in vencidos
+        ),
+
+        'cantidad_pagados': cantidad_pagados,
+        'cantidad_parciales': cantidad_parciales,
+        'cantidad_pendientes': cantidad_pendientes,
+        'cantidad_vencidos': len(vencidos),
+    }
+
+    return render(
+        request,
+        'reportes_pagos.html',
+        contexto
+    )
 
 @login_required
 @require_POST
@@ -1214,13 +1655,64 @@ def registrar_pago(request, arriendo_id):
 
 @login_required
 def catalogo_servicios(request):
-    permisos = ['app.view_tiposervicio', 'app.add_tiposervicio', 'app.change_tiposervicio']
-    if not request.user.is_staff or not any(request.user.has_perm(permiso) for permiso in permisos):
+
+    permisos = [
+        'app.view_tiposervicio',
+        'app.add_tiposervicio',
+        'app.change_tiposervicio'
+    ]
+
+    if not request.user.is_staff or not any(
+        request.user.has_perm(permiso) for permiso in permisos
+    ):
         raise PermissionDenied
-    pagina = Paginator(TipoServicio.objects.prefetch_related('tipos_maquinaria').order_by('nombre', 'pk'), 15).get_page(
+
+    tipos = TipoServicio.objects.prefetch_related(
+        'tipos_maquinaria'
+    ).order_by('nombre', 'pk')
+
+    # INDICADORES KPI
+    total_tipos = tipos.count()
+
+    tipos_activos = tipos.filter(activo=True).count()
+
+    tipos_inactivos = tipos.filter(activo=False).count()
+
+    mas_utilizado = (
+        Servicio.objects
+        .filter(tipo_servicio__isnull=False)
+        .exclude(
+            id_estadoServicio__nombre_estado__iexact='Cancelado'
+        )
+        .values('tipo_servicio__nombre')
+        .annotate(cantidad=Count('pk'))
+        .order_by('-cantidad', 'tipo_servicio__nombre')
+        .first()
+    )
+
+    pagina = Paginator(tipos, 15).get_page(
         request.GET.get('pagina')
     )
-    return render(request, 'catalogo_servicios.html', {'pagina': pagina})
+
+    contexto = {
+        'pagina': pagina,
+        'total_tipos': total_tipos,
+        'tipos_activos': tipos_activos,
+        'tipos_inactivos': tipos_inactivos,
+        'servicio_mas_utilizado': (
+            mas_utilizado['tipo_servicio__nombre']
+            if mas_utilizado else 'Sin registros'
+        ),
+        'cantidad_servicio_mas_utilizado': (
+            mas_utilizado['cantidad'] if mas_utilizado else 0
+        ),
+    }
+
+    return render(
+        request,
+        'catalogo_servicios.html',
+        contexto
+    )
 
 
 @login_required
@@ -1242,9 +1734,57 @@ def guardar_tipo_servicio(request, tipo_id=None):
 
 @login_required
 def tipos_maquinaria(request):
-    tipos = TipoMaquinaria.objects.order_by('nombre_tipo', 'pk')
-    pagina = Paginator(tipos, 15).get_page(request.GET.get('pagina'))
-    return render(request, 'tipos_maquinaria.html', {'pagina': pagina})
+
+    tipos = TipoMaquinaria.objects.order_by(
+        'nombre_tipo', 'pk'
+    )
+
+    # INDICADORES KPI
+    total_tipos = tipos.count()
+
+    distribucion = (
+        Maquinaria.objects
+        .values(
+            'id_tipomaquina_id',
+            'id_tipomaquina__nombre_tipo'
+        )
+        .annotate(cantidad=Count('pk'))
+        .order_by(
+            '-cantidad',
+            'id_tipomaquina__nombre_tipo'
+        )
+    )
+
+    tipos_en_uso = distribucion.count()
+
+    tipos_sin_equipos = total_tipos - tipos_en_uso
+
+    categoria_predominante = distribucion.first()
+
+    pagina = Paginator(tipos, 15).get_page(
+        request.GET.get('pagina')
+    )
+
+    contexto = {
+        'pagina': pagina,
+        'total_tipos': total_tipos,
+        'tipos_en_uso': tipos_en_uso,
+        'tipos_sin_equipos': tipos_sin_equipos,
+        'categoria_predominante': (
+            categoria_predominante['id_tipomaquina__nombre_tipo']
+            if categoria_predominante else 'Sin registros'
+        ),
+        'cantidad_categoria_predominante': (
+            categoria_predominante['cantidad']
+            if categoria_predominante else 0
+        ),
+    }
+
+    return render(
+        request,
+        'tipos_maquinaria.html',
+        contexto
+    )
 
 
 @login_required

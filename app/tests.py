@@ -214,7 +214,12 @@ class CatalogoTipoServicioTests(TestCase):
         listado = reverse('arriendos')
         self.assertEqual(self.client.get(listado, {'tipo_servicio': self.tipo.pk}).context['total_filtrados'], 1)
         self.assertEqual(self.client.get(listado, {'tipo_servicio': 'sin-clasificar'}).context['total_filtrados'], 0)
-        self.assertContains(self.client.get(reverse('maquinarias')), '1 disponibles')
+
+        respuesta = self.client.get(reverse('maquinarias'))
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(respuesta.context['disponibles'], 1)
+        self.assertContains(respuesta, 'Disponibles')
 
     def test_registra_maquinaria_usando_catalogos_existentes(self):
         url = reverse('registrar_maquina')

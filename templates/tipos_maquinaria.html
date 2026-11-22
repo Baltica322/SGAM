@@ -1,25 +1,116 @@
 {% extends 'catalogo_servicios.html' %}
+
 {% block titulo %}Tipos de maquinaria{% endblock %}
+
 {% block seccion %}Tipos de maquinaria{% endblock %}
+
 {% block encabezado %}Tipos de maquinaria{% endblock %}
-{% block descripcion %}<p>Selecciona estos tipos al registrar equipos en el inventario.</p>{% endblock %}
-{% block accion %}
-<a class="clientes-btn-primary" href="{% url 'registrar_tipo_maquinaria' %}">Registrar tipo</a>
+
+{% block descripcion %}
+<p>Selecciona estos tipos al registrar equipos en el inventario.</p>
 {% endblock %}
+
+{% block accion %}
+<a class="clientes-btn-primary"
+   href="{% url 'registrar_tipo_maquinaria' %}">
+    Registrar tipo
+</a>
+{% endblock %}
+
 {% block contenido %}
-<div class="clientes-table-card">
-    <div class="clientes-table-scroll">
-        <table class="clientes-table">
-            <thead><tr><th scope="col">Tipo de maquinaria</th></tr></thead>
-            <tbody>
-                {% for tipo in pagina %}
-                    <tr><td>{{ tipo.nombre_tipo }}</td></tr>
-                {% empty %}
-                    <tr><td class="clientes-empty">Todavía no hay tipos de maquinaria registrados.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+
+<!-- INDICADORES KPI -->
+<div class="kpi-grid">
+
+    <div class="kpi-card kpi-neutral">
+        <span class="kpi-label">Tipos de maquinaria</span>
+
+        <strong class="kpi-value">
+            {{ total_tipos }}
+        </strong>
+
+        <span class="kpi-description">
+            Categorías registradas
+        </span>
     </div>
-    {% include 'paginacion.html' %}
+
+    <div class="kpi-card kpi-success">
+        <span class="kpi-label">Tipos en uso</span>
+
+        <strong class="kpi-value">
+            {{ tipos_en_uso }}
+        </strong>
+
+        <span class="kpi-description">
+            Categorías con equipos asociados
+        </span>
+    </div>
+
+    <div class="kpi-card kpi-warning">
+        <span class="kpi-label">Tipos sin equipos</span>
+
+        <strong class="kpi-value">
+            {{ tipos_sin_equipos }}
+        </strong>
+
+        <span class="kpi-description">
+            Categorías sin maquinaria
+        </span>
+    </div>
+
+    <div class="kpi-card kpi-info">
+        <span class="kpi-label">Categoría predominante</span>
+
+        <strong class="kpi-value kpi-value-text">
+            {{ categoria_predominante }}
+        </strong>
+
+        <span class="kpi-description">
+            {{ cantidad_categoria_predominante }} equipos
+        </span>
+    </div>
+
 </div>
+
+<!-- TABLA DE TIPOS DE MAQUINARIA -->
+<div class="clientes-table-card">
+
+    <div class="clientes-table-scroll">
+
+        <table class="clientes-table">
+
+            <thead>
+                <tr>
+                    <th scope="col">Tipo de maquinaria</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for tipo in pagina %}
+
+                    <tr>
+                        <td>{{ tipo.nombre_tipo }}</td>
+                    </tr>
+
+                {% empty %}
+
+                    <tr>
+                        <td class="clientes-empty">
+                            Todavía no hay tipos de maquinaria registrados.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% include 'paginacion.html' %}
+
+</div>
+
 {% endblock %}

@@ -1,0 +1,514 @@
+/* ==========================================
+   SGAM - MANTENCIONES DE MAQUINARIA
+========================================== */
+
+.mantenciones-workspace {
+    --mantencion-green: #2b6046;
+    --mantencion-dark: #17382b;
+    --mantencion-border: #dce5df;
+    --mantencion-muted: #64786c;
+
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+
+    width: 100%;
+    min-width: 0;
+    padding-bottom: 35px;
+}
+
+.mantenciones-workspace *,
+.mantenciones-workspace *::before,
+.mantenciones-workspace *::after {
+    box-sizing: border-box;
+}
+
+
+/* ==========================================
+   INDICADORES KPI
+========================================== */
+
+.mantenciones-workspace .mantenciones-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 0;
+}
+
+.mantencion-kpi-money {
+    font-size: clamp(22px, 2.5vw, 30px);
+}
+
+
+/* ==========================================
+   BOTÓN VOLVER
+========================================== */
+
+.mantencion-btn-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 42px;
+    padding: 10px 18px;
+
+    background: #ffffff;
+    border: 1px solid #dce5df;
+    border-radius: 8px;
+
+    color: #425c4c;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+
+    transition: all 0.2s ease;
+}
+
+.mantencion-btn-back:hover {
+    background: #edf3ef;
+    border-color: #b9cec0;
+    color: #17382b;
+}
+
+
+/* ==========================================
+   TARJETAS PRINCIPALES
+========================================== */
+
+.mantencion-card {
+    width: 100%;
+    min-width: 0;
+
+    background: #ffffff;
+    border: 1px solid var(--mantencion-border);
+    border-radius: 12px;
+
+    overflow: hidden;
+}
+
+.mantencion-card-header {
+    padding: 21px 24px;
+    border-bottom: 1px solid #e6eee8;
+}
+
+.mantencion-eyebrow {
+    display: block;
+
+    color: #64786c;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+}
+
+.mantencion-card-header h2 {
+    margin: 7px 0 5px;
+
+    color: #17382b;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.mantencion-card-header p {
+    margin: 0;
+
+    color: #7b8e83;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+
+/* ==========================================
+   FORMULARIO
+========================================== */
+
+.mantencion-form {
+    padding: 25px;
+}
+
+.mantencion-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.mantencion-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    min-width: 0;
+}
+
+/* Campos de ancho completo */
+
+.mantencion-field-full {
+    grid-column: 1 / -1;
+}
+
+.mantencion-field label {
+    color: #425c4c;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+
+/* ==========================================
+   INPUTS, SELECTS Y TEXTAREAS
+========================================== */
+
+.mantencion-field input:not([type="checkbox"]),
+.mantencion-field select,
+.mantencion-field textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 45px;
+
+    padding: 11px 13px;
+
+    background: #f9fbfa;
+    border: 1px solid #dce5df;
+    border-radius: 8px;
+
+    color: #17382b;
+    font-family: inherit;
+    font-size: 13px;
+
+    outline: none;
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.mantencion-field textarea {
+    min-height: 115px;
+    resize: vertical;
+    line-height: 1.7;
+}
+
+.mantencion-field input::placeholder,
+.mantencion-field textarea::placeholder {
+    color: #91a197;
+}
+
+.mantencion-field input:focus,
+.mantencion-field select:focus,
+.mantencion-field textarea:focus {
+    background: #ffffff;
+    border-color: #398057;
+    box-shadow: 0 0 0 3px rgba(57, 128, 87, 0.10);
+}
+
+.mantencion-field input[type="checkbox"] {
+    accent-color: #2b6046;
+}
+
+.mantencion-help {
+    color: #64786c;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+
+/* ==========================================
+   VALIDACIONES
+========================================== */
+
+.mantencion-form .errorlist {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+
+    color: #b91c1c;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.mantencion-field input[aria-invalid="true"],
+.mantencion-field select[aria-invalid="true"],
+.mantencion-field textarea[aria-invalid="true"] {
+    border-color: #dc2626;
+    background: #fffafa;
+}
+
+.mantencion-form-errors {
+    padding: 14px 16px;
+    margin-bottom: 20px;
+
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+}
+
+
+/* ==========================================
+   ACCIONES DEL FORMULARIO
+========================================== */
+
+.mantencion-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+
+    margin-top: 26px;
+    padding-top: 20px;
+
+    border-top: 1px solid #e6eee8;
+}
+
+.mantencion-btn-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    min-height: 44px;
+    padding: 11px 22px;
+
+    background: #2b6046;
+    border: 1px solid #2b6046;
+    border-radius: 8px;
+
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.mantencion-btn-save:hover {
+    background: #214b37;
+    border-color: #214b37;
+    box-shadow: 0 4px 12px rgba(43, 96, 70, 0.16);
+    transform: translateY(-1px);
+}
+
+.mantencion-btn-save:active {
+    transform: translateY(0);
+}
+
+
+/* ==========================================
+   HISTORIAL Y TABLA
+========================================== */
+
+.mantencion-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+
+    scrollbar-width: thin;
+    scrollbar-color: #b5c9bb #f3f6f4;
+}
+
+.mantencion-table {
+    width: 100%;
+    min-width: 760px;
+
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.mantencion-table th {
+    padding: 15px 20px;
+
+    background: #f5f8f6;
+    border-bottom: 1px solid #e3ebe5;
+
+    color: #64786c;
+    font-size: 11px;
+    font-weight: 700;
+
+    white-space: nowrap;
+}
+
+.mantencion-table td {
+    padding: 18px 20px;
+
+    border-bottom: 1px solid #edf1ed;
+
+    font-size: 12px;
+    line-height: 1.6;
+    color: #425c4c;
+    vertical-align: middle;
+}
+
+.mantencion-table tbody tr:hover {
+    background: #f8fbf9;
+}
+
+.mantencion-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+
+/* FECHA */
+
+.mantencion-table .mantencion-date {
+    color: #17382b;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+
+/* DESCRIPCIÓN */
+
+.mantencion-description {
+    min-width: 200px;
+    max-width: 380px;
+
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+
+/* COSTOS */
+
+.mantencion-table .mantencion-cost {
+    color: #15803d;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+
+/* PRÓXIMA MANTENCIÓN */
+
+.mantencion-date-badge {
+    display: inline-flex;
+    align-items: center;
+
+    padding: 6px 10px;
+    border-radius: 7px;
+
+    background: #eff6ff;
+    color: #2563eb;
+
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.mantencion-no-date {
+    color: #91a197;
+    font-size: 11px;
+}
+
+
+/* ==========================================
+   USUARIO RESPONSABLE
+========================================== */
+
+.mantencion-user {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    white-space: nowrap;
+}
+
+.mantencion-user-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 29px;
+    height: 29px;
+    flex-shrink: 0;
+
+    background: #eaf3ec;
+    color: #2b6046;
+    border-radius: 50%;
+
+    font-size: 12px;
+    font-weight: 700;
+}
+
+
+/* ==========================================
+   ESTADO VACÍO
+========================================== */
+
+.mantencion-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+
+    padding: 35px 20px;
+    text-align: center;
+}
+
+.mantencion-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 52px;
+    height: 52px;
+
+    background: #edf3ef;
+    color: #7b9483;
+
+    border-radius: 12px;
+}
+
+.mantencion-empty-icon svg {
+    width: 26px;
+    height: 26px;
+}
+
+.mantencion-empty strong {
+    color: #425c4c;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.mantencion-empty p {
+    margin: 0;
+
+    color: #7b8e83;
+    font-size: 12px;
+}
+
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
+@media (max-width: 800px) {
+
+    .mantencion-form-grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .mantenciones-workspace {
+        gap: 16px;
+    }
+
+    .mantencion-card-header,
+    .mantencion-form {
+        padding: 18px;
+    }
+
+    .mantenciones-workspace .mantenciones-kpis {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .mantencion-btn-back,
+    .mantencion-btn-save {
+        width: 100%;
+    }
+
+    .mantencion-table th,
+    .mantencion-table td {
+        padding: 13px 15px;
+    }
+
+}

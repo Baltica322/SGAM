@@ -17,101 +17,142 @@ body {
 }
 
 /* Sidebar */
+/* Sidebar compartido */
 .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
     width: 240px;
-    background-color: #ffffff;
-    border-right: 1px solid #eef0f3;
+    height: 100vh;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    padding: 24px 16px;
-    position: fixed;
-    height: 100vh;
-    left: 0;
-    top: 0;
+    justify-content: flex-start;
+    padding: 22px 16px 16px;
+    background: #142c25;
+    color: #d3e2d9;
+    border-right: 1px solid #345045;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: #345548 transparent;
 }
 
-.sidebar-header {
+.sidebar .sidebar-header {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding-bottom: 24px;
+    margin-bottom: 24px;
 }
 
-.logo-box {
-    background: #e8f5e9;
-    padding: 8px 10px;
-    border-radius: 8px;
-    font-size: 18px;
+.sidebar .logo-box {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    font-size: 21px;
+    background: #2b6046;
+    color: #b8e6c5;
 }
 
-.brand-title {
-    font-size: 14px;
+.sidebar .brand-title {
+    color: #fff;
+    font-size: 16px;
     font-weight: 700;
-    color: #2d3748;
+    line-height: 1.3;
 }
 
-.brand-subtitle {
+.sidebar .brand-subtitle {
+    color: #9fb8ab;
     font-size: 9px;
     letter-spacing: 1px;
-    color: #a0aec0;
+    margin-top: 3px;
 }
 
-.sidebar-nav {
+.sidebar .sidebar-nav {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    margin-top: 10px;
+    gap: 14px;
 }
 
-.nav-item {
+.sidebar .nav-section {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    text-decoration: none;
-    font-size: 14px;
-    color: #718096;
-    border-radius: 10px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-}
-
-.nav-item:hover {
-    background-color: #f7fafc;
-    color: #2d3748;
-}
-
-.nav-item.active {
-    background-color: #eaf3ec;
-    color: #2d6a4f;
-    font-weight: 600;
-}
-
-.sidebar-footer {
-    border-top: 1px solid #edf2f7;
-    padding-top: 20px;
-    font-size: 11px;
-    color: #a0aec0;
-}
-
-.footer-season {
-    font-weight: 600;
-    letter-spacing: 0.5px;
-}
-
-.footer-location {
-    margin-top: 4px;
-}
-
-.footer-status {
-    margin-top: 10px;
-    color: #38a169;
-    display: flex;
-    align-items: center;
+    flex-direction: column;
     gap: 4px;
 }
 
+.sidebar .nav-section + .nav-section {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding-top: 16px;
+}
+
+.sidebar .nav-section-title {
+    color: #8fa99b;
+    padding: 0 12px;
+    margin-bottom: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+}
+
+.sidebar .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 38px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    color: #d3e2d9;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.sidebar .nav-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+}
+
+.sidebar .nav-item.active {
+    background: #285c46;
+    color: #fff;
+    font-weight: 600;
+}
+
+.sidebar .nav-item .nav-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    flex: 0 0 20px;
+    color: #b9cdc2;
+    font-size: 15px;
+    line-height: 1;
+}
+
+.sidebar .nav-item.active .nav-icon {
+    color: #fff;
+}
+
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-track { background: transparent; }
+.sidebar::-webkit-scrollbar-thumb { background: #345548; border-radius: 8px; }
+
+@media (max-height: 800px) {
+    .sidebar { padding-top: 16px; padding-bottom: 12px; }
+    .sidebar .sidebar-header { margin-bottom: 18px; }
+    .sidebar .sidebar-nav { gap: 10px; }
+    .sidebar .nav-section { gap: 2px; }
+    .sidebar .nav-section + .nav-section { padding-top: 12px; }
+    .sidebar .nav-section-title { margin-bottom: 5px; }
+    .sidebar .nav-item { min-height: 34px; padding: 7px 12px; font-size: 13px; }
+}
 /* Main Area */
 .main-content {
     margin-left: 240px;
@@ -545,14 +586,7 @@ body {
         padding: 16px;
     }
 
-    .sidebar-nav {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-    }
 
-    .sidebar-footer {
-        display: none;
-    }
 
     .app-layout {
         flex-direction: column;
@@ -616,168 +650,6 @@ body {
         justify-content: center;
     }
 }
-
-/* SECCIONES DEL SIDEBAR */
-
-.sidebar-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-}
-
-.nav-section {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.nav-section + .nav-section {
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-    padding-top: 22px;
-}
-
-.nav-section-title {
-    padding: 0 14px 10px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 1.3px;
-    color: #8fa99b;
-}
-
-.nav-section .nav-item {
-    width: 100%;
-}
-
-
-/* =========================================
-   SIDEBAR VERDE - FUNDO SAN CARLOS
-   ========================================= */
-
-.sidebar {
-    background: #142C25;
-    color: #D3E2D9;
-    border-right: 1px solid #345045;
-
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
-
-/* ENCABEZADO */
-
-.sidebar-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.logo-box {
-    background: #2B6046;
-    color: #B8E6C5;
-    border-radius: 12px;
-}
-
-.brand-title {
-    color: #FFFFFF;
-    font-weight: 700;
-}
-
-.brand-subtitle {
-    color: #9FB8AB;
-}
-
-/* NAVEGACIÓN */
-
-.sidebar-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-}
-
-.nav-section {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.nav-section + .nav-section {
-    border-top: 1px solid #345045;
-    padding-top: 22px;
-}
-
-.nav-section-title {
-    padding: 0 14px 10px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 1.3px;
-    color: #8FA99B;
-}
-
-/* ENLACES */
-
-.sidebar .nav-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-
-    padding: 12px 14px;
-    border-radius: 9px;
-
-    color: #D3E2D9;
-    text-decoration: none;
-
-    transition:
-        background-color 0.2s ease,
-        color 0.2s ease;
-}
-
-.sidebar .nav-item .nav-icon {
-    color: #B9CDC2;
-}
-
-/* HOVER */
-
-.sidebar .nav-item:hover {
-    background: #213F32;
-    color: #FFFFFF;
-}
-
-/* OPCIÓN ACTIVA */
-
-.sidebar .nav-item.active {
-    background: #2B6046;
-    color: #FFFFFF;
-    font-weight: 600;
-}
-
-.sidebar .nav-item.active .nav-icon {
-    color: #FFFFFF;
-}
-
-/* PIE DEL SIDEBAR */
-
-.sidebar-footer {
-    border-top: 1px solid #345045;
-    margin-top: 28px;
-    padding-top: 24px;  
-}
-
-.footer-season {
-    color: #9FB8AB;
-}
-
-.footer-location {
-    color: #D3E2D9;
-}
-
-.footer-status {
-    color: #B8E6C5;
-}
-
-.status-check {
-    color: #8BD6A6;
-}
-
 .paginacion {
     display: flex;
     flex-wrap: wrap;

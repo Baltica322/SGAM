@@ -1,0 +1,279 @@
+{% extends 'catalogo_servicios.html' %}
+{% load static humanize %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'analisis_financiero.css' %}">
+{% endblock %}
+
+{% block titulo %}Análisis financiero{% endblock %}
+
+{% block seccion %}Análisis financiero{% endblock %}
+
+{% block encabezado %}
+    Análisis financiero
+{% endblock %}
+
+{% block descripcion %}
+    <p>
+        Visualiza el rendimiento económico y la evolución
+        financiera de los servicios agrícolas.
+    </p>
+{% endblock %}
+
+{% block accion %}{% endblock %}
+
+{% block contenido %}
+
+<div class="analisis-workspace">
+
+    <!-- FILTROS -->
+    <form method="GET" class="analisis-filtros">
+
+        <div class="analisis-filter-heading">
+            <h2>Período de análisis</h2>
+            <p>Selecciona la información que deseas visualizar.</p>
+        </div>
+
+        {{ filtros.non_field_errors }}
+
+        <div class="analisis-filter-grid">
+
+            <div class="analisis-field">
+                {{ filtros.tipo_fecha.label_tag }}
+                {{ filtros.tipo_fecha }}
+                {{ filtros.tipo_fecha.errors }}
+            </div>
+
+            <div class="analisis-field">
+                {{ filtros.desde.label_tag }}
+                {{ filtros.desde }}
+                {{ filtros.desde.errors }}
+            </div>
+
+            <div class="analisis-field">
+                {{ filtros.hasta.label_tag }}
+                {{ filtros.hasta }}
+                {{ filtros.hasta.errors }}
+            </div>
+
+            <div class="analisis-field">
+                {{ filtros.maquinaria.label_tag }}
+                {{ filtros.maquinaria }}
+                {{ filtros.maquinaria.errors }}
+            </div>
+
+        </div>
+
+        <div class="analisis-filter-actions">
+
+            <a href="{{ request.path }}" class="analisis-btn-secondary">
+                Limpiar filtros
+            </a>
+
+            <button type="submit" class="analisis-btn-primary">
+                Aplicar filtros
+            </button>
+
+        </div>
+
+    </form>
+
+
+    <!-- INDICADORES KPI -->
+    <section class="kpi-grid">
+
+        <article class="kpi-card kpi-neutral">
+            <span class="kpi-label">Total facturado</span>
+
+            <strong class="kpi-value analisis-money">
+                ${{ total_facturado|floatformat:-2|intcomma }}
+            </strong>
+
+            <span class="kpi-description">
+                Monto total de los servicios
+            </span>
+        </article>
+
+        <article class="kpi-card kpi-success">
+            <span class="kpi-label">Total recaudado</span>
+
+            <strong class="kpi-value analisis-money">
+                ${{ total_recaudado|floatformat:-2|intcomma }}
+            </strong>
+
+            <span class="kpi-description">
+                Pagos y abonos recibidos
+            </span>
+        </article>
+
+        <article class="kpi-card kpi-warning">
+            <span class="kpi-label">Saldo pendiente</span>
+
+            <strong class="kpi-value analisis-money">
+                ${{ total_pendiente|floatformat:-2|intcomma }}
+            </strong>
+
+            <span class="kpi-description">
+                Monto pendiente de cobro
+            </span>
+        </article>
+
+        <article class="kpi-card kpi-danger">
+            <span class="kpi-label">Total vencido</span>
+
+            <strong class="kpi-value analisis-money">
+                ${{ total_vencido|floatformat:-2|intcomma }}
+            </strong>
+
+            <span class="kpi-description">
+                Deudas fuera del plazo de pago
+            </span>
+        </article>
+
+    </section>
+
+
+    <!-- GRÁFICOS PRINCIPALES -->
+    <section class="analisis-chart-grid">
+
+        <!-- EVOLUCIÓN MENSUAL -->
+        <article class="analisis-card analisis-card-full">
+
+            <div class="analisis-card-header">
+                <span class="analisis-eyebrow">
+                    EVOLUCIÓN FINANCIERA
+                </span>
+
+                <h2>Facturación y recaudación mensual</h2>
+
+                <p>
+                    Comparación de los montos facturados
+                    y recibidos por mes de inicio del servicio.
+                </p>
+            </div>
+
+            <div class="analisis-chart-container analisis-chart-large">
+                <canvas id="graficoMensual"></canvas>
+            </div>
+
+        </article>
+
+
+        <!-- ESTADOS DE PAGO -->
+        <article class="analisis-card">
+
+            <div class="analisis-card-header">
+                <span class="analisis-eyebrow">
+                    CONTROL DE PAGOS
+                </span>
+
+                <h2>Distribución de estados de pago</h2>
+
+                <p>Clasificación financiera de los servicios.</p>
+            </div>
+
+            <div class="analisis-chart-container">
+                <canvas id="graficoEstadosPago"></canvas>
+            </div>
+
+        </article>
+
+
+        <!-- EFICIENCIA DE COBRANZA -->
+        <article class="analisis-card">
+
+            <div class="analisis-card-header">
+                <span class="analisis-eyebrow">
+                    RENDIMIENTO FINANCIERO
+                </span>
+
+                <h2>Eficiencia de cobranza</h2>
+
+                <p>Proporción del monto facturado que ha sido recaudado.</p>
+            </div>
+
+            <div class="analisis-gauge-wrapper">
+
+                <div class="analisis-gauge-container">
+
+                    <canvas id="graficoEficiencia"></canvas>
+
+                    <div class="analisis-gauge-value">
+                        <strong>
+                            {{ eficiencia_cobranza|floatformat:1 }}%
+                        </strong>
+                        <span>Recaudado</span>
+                    </div>
+
+                </div>
+
+                <div class="analisis-gauge-details">
+
+                    <div>
+                        <span>Facturado</span>
+                        <strong>
+                            ${{ total_facturado|floatformat:-2|intcomma }}
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span>Recaudado</span>
+                        <strong class="analisis-positive">
+                            ${{ total_recaudado|floatformat:-2|intcomma }}
+                        </strong>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </article>
+
+
+        <!-- INGRESOS POR MAQUINARIA -->
+        <article class="analisis-card analisis-card-full">
+
+            <div class="analisis-card-header">
+
+                <span class="analisis-eyebrow">
+                    RENDIMIENTO POR EQUIPO
+                </span>
+
+                <h2>Ingresos por maquinaria</h2>
+
+                <p>
+                    Comparación de la facturación y recaudación
+                    de cada equipo registrado.
+                </p>
+
+            </div>
+
+            <div class="analisis-chart-container analisis-chart-large">
+                <canvas id="graficoMaquinarias"></canvas>
+            </div>
+
+        </article>
+
+    </section>
+
+</div>
+
+
+<!-- DATOS DE DJANGO -->
+
+{{ grafico_maquinarias|json_script:"datos-grafico-maquinarias" }}
+
+{{ grafico_mensual|json_script:"datos-grafico-mensual" }}
+
+{{ grafico_estados_pago|json_script:"datos-grafico-estados" }}
+
+{{ eficiencia_cobranza|json_script:"datos-eficiencia" }}
+
+
+<!-- CHART.JS -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+
+<script src="{% static 'analisis_financiero.js' %}"></script>
+
+{% endblock %}

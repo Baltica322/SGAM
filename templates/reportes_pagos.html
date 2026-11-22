@@ -74,11 +74,27 @@
                     </div>
                 </div>
 
-                <form method="get" class="reportes-filtros">
-                    <span>Fecha de inicio del arriendo</span>
+                <form method="get"
+                    class="reportes-filtros {% if cobranza %}cobranza-filtros{% endif %}">
+
+                    <span>
+                        {% if cobranza %}
+                            Buscar pagos
+                        {% else %}
+                            Filtros avanzados
+                        {% endif %}
+                    </span>
+
                     {{ filtros.as_div }}
-                    <button type="submit">Filtrar</button>
-                    <a href="{{ request.path }}">Limpiar filtros</a>
+
+                    <button type="submit">
+                        Filtrar
+                    </button>
+
+                    <a href="{{ request.path }}">
+                        Limpiar filtros
+                    </a>
+
                 </form>
                 {% if not cobranza %}
                     <nav class="reportes-exportar" aria-label="Exportar reportes">
@@ -236,181 +252,8 @@
 
                             </tbody>
                         </table>
-                    </div> <!-- /reportes-table-scroll -->
-                    {% include "paginacion.html" %}
-                </div> <!-- /reportes-table-card -->
-
-                <!-- =====================================
-                            REPORTES COMPARATIVOS
-                            ===================================== -->
-
-                {% if not cobranza %}
-                        <section class="reportes-comparativos">
-
-                            <div class="reportes-section-heading">
-                                <div>
-                                    <span class="reportes-eyebrow">
-                                        ANÁLISIS FINANCIERO
-                                    </span>
-
-                                    <h2>Reportes comparativos</h2>
-
-                                    <p>
-                                        Comparación de facturación y pagos
-                                        por maquinaria y período.
-                                    </p>
-                                </div>
-                            </div>
-
-                            <!-- GRÁFICOS -->
-                            <div class="reportes-charts-grid">
-
-                                <div class="reporte-chart-card">
-                                    <h3>Ingresos por maquinaria</h3>
-                                    <p>Facturación y montos pagados por equipo.</p>
-
-                                    <div class="reporte-chart-container">
-                                        <canvas id="graficoMaquinarias"></canvas>
-                                    </div>
-                                </div>
-
-                                <div class="reporte-chart-card">
-                                    <h3>Facturación mensual</h3>
-                                    <p>Comparación según el mes de inicio del arriendo.</p>
-
-                                    <div class="reporte-chart-container">
-                                        <canvas id="graficoMensual"></canvas>
-                                    </div>
-                                </div>
-
-                            </div>
-
-                            <!-- TABLA POR MAQUINARIA -->
-                            <div class="reportes-table-card reporte-comparativo-tabla">
-
-                                <div class="reportes-table-heading">
-                                    <div>
-                                        <h2>Resumen por maquinaria</h2>
-                                        <p>Montos acumulados por equipo.</p>
-                                    </div>
-                                </div>
-
-                                <div class="reportes-table-scroll">
-                                    <table class="reportes-table">
-                                        <thead>
-                                            <tr>
-                                                <th>MAQUINARIA</th>
-                                                <th>ARRIENDOS</th>
-                                                <th>FACTURADO</th>
-                                                <th>RECAUDADO</th>
-                                                <th>PENDIENTE</th>
-                                            </tr>
-                                        </thead>
-
-                                        <tbody>
-                                            {% for item in datos_maquinarias %}
-                                            <tr>
-                                                <td>
-                                                    <strong>{{ item.maquinaria }}</strong>
-                                                </td>
-
-                                                <td>{{ item.cantidad }}</td>
-
-                                                <td>
-                                                    ${{ item.facturado|floatformat:-2|intcomma }}
-                                                </td>
-
-                                                <td class="reporte-valor-pagado">
-                                                    ${{ item.recaudado|floatformat:-2|intcomma }}
-                                                </td>
-
-                                                <td class="reporte-valor-pendiente">
-                                                    ${{ item.pendiente|floatformat:-2|intcomma }}
-                                                </td>
-                                            </tr>
-
-                                            {% empty %}
-                                            <tr>
-                                                <td colspan="5" class="reportes-empty">
-                                                    No hay datos para comparar.
-                                                </td>
-                                            </tr>
-                                            {% endfor %}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-
-                            <!-- TABLA MENSUAL -->
-                            <div class="reportes-table-card reporte-comparativo-tabla">
-
-                                <div class="reportes-table-heading">
-                                    <div>
-                                        <h2>Resumen mensual</h2>
-                                        <p>Montos agrupados por mes de inicio.</p>
-                                    </div>
-                                </div>
-
-                                <div class="reportes-table-scroll">
-                                    <table class="reportes-table">
-                                        <thead>
-                                            <tr>
-                                                <th>PERÍODO</th>
-                                                <th>ARRIENDOS</th>
-                                                <th>FACTURADO</th>
-                                                <th>RECAUDADO</th>
-                                                <th>PENDIENTE</th>
-                                            </tr>
-                                        </thead>
-
-                                        <tbody>
-                                            {% for item in datos_mensuales %}
-                                            <tr>
-                                                <td><strong>{{ item.mes }}</strong></td>
-                                                <td>{{ item.cantidad }}</td>
-
-                                                <td>
-                                                    ${{ item.facturado|floatformat:-2|intcomma }}
-                                                </td>
-
-                                                <td class="reporte-valor-pagado">
-                                                    ${{ item.recaudado|floatformat:-2|intcomma }}
-                                                </td>
-
-                                                <td class="reporte-valor-pendiente">
-                                                    ${{ item.pendiente|floatformat:-2|intcomma }}
-                                                </td>
-                                            </tr>
-
-                                            {% empty %}
-                                            <tr>
-                                                <td colspan="5" class="reportes-empty">
-                                                    No hay datos mensuales.
-                                                </td>
-                                            </tr>
-                                            {% endfor %}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-
-                        </section>
-                {% endif %}
-
-            </div>
-        </div>
-
-    </main>
-</div>
-{% if not cobranza %}
-<!-- DATOS DE DJANGO PARA LOS GRÁFICOS -->
-{{ grafico_maquinarias|json_script:"datos-grafico-maquinarias" }}
-{{ grafico_mensual|json_script:"datos-grafico-mensual" }}
-
-<!-- CHART.JS -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
-
-<script src="{% static 'reportes_financieros.js' %}"></script>
-{% endif %}
+                                </div> <!-- /reportes-table-scroll -->
+                                    {% include "paginacion.html" %}
+                                </div> <!-- /reportes-table-card -->
 </body>
 </html>

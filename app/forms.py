@@ -3,7 +3,7 @@ from decimal import Decimal
 from django import forms
 from django.utils.functional import cached_property
 from django.utils import timezone
-from .models import Servicio, ClientePredio, Maquinaria, EstadoMaquina, TipoMaquinaria, TipoServicio, Mantencion, UnidadCobro
+from .models import Servicio, ClientePredio, Maquinaria, EstadoMaquina, TipoMaquinaria, TipoServicio, Mantencion, UnidadCobro, EstadoServicio
 from django.db.models import Q
 
 
@@ -444,20 +444,246 @@ class RegistrarAbonoForm(forms.Form):
 
 
 class FiltrosCobranzaForm(forms.Form):
-    buscar = forms.CharField(label='Cliente o maquinaria', required=False, max_length=100)
-    desde = forms.DateField(label='Desde', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
-    hasta = forms.DateField(label='Hasta', required=False, widget=forms.DateInput(attrs={'type': 'date'}))
-    estado = forms.ChoiceField(label='Estado', required=False, choices=[
-        ('', 'Todos'), ('Pendiente', 'Pendiente'), ('Parcial', 'Parcial'),
-        ('Vencido', 'Vencido'), ('Pagado', 'Pagado'), ('Sin finalizar', 'Sin finalizar'),
-    ])
+
+    # ==========================================
+    # BÚSQUEDA GENERAL
+    # ==========================================
+
+    buscar = forms.CharField(
+        label='Búsqueda general',
+        required=False,
+        max_length=100,
+        widget=forms.TextInput(attrs={
+            'placeholder': 'Cliente, patente, predio...'
+        })
+    )
+
+    # ==========================================
+    # PERÍODO DEL REPORTE
+    # ==========================================
+
+    tipo_fecha = forms.ChoiceField(
+        label='Tipo de fecha',
+        required=False,
+        choices=[
+            ('inicio', 'Inicio del servicio'),
+            ('termino', 'Término del servicio'),
+            ('vencimiento', 'Vencimiento del pago'),
+            ('pago', 'Fecha de pago completo'),
+        ],
+        initial='inicio'
+    )
+
+    desde = forms.DateField(
+        label='Desde',
+        required=False,
+        widget=forms.DateInput(attrs={
+            'type': 'date'
+        })
+    )
+
+    hasta = forms.DateField(
+        label='Hasta',
+        required=False,
+        widget=forms.DateInput(attrs={
+            'type': 'date'
+        })
+    )
+
+    # ==========================================
+    # CLIENTES Y MAQUINARIAS
+    # ==========================================
+
+    cliente = forms.ModelChoiceField(
+        label='Cliente / Predio',
+        queryset=ClientePredio.objects.order_by(
+            'nombre', 'apellido'
+        ),
+        required=False,
+        empty_label='Todos los clientes'
+    )
+
+    maquinaria = forms.ModelChoiceField(
+        label='Maquinaria',
+        queryset=Maquinaria.objects.order_by(
+            'nombre_equipo'
+        ),
+        required=False,
+        empty_label='Todas las maquinarias'
+    )
+
+    tipo_maquinaria = forms.ModelChoiceField(
+        label='Tipo de maquinaria',
+        queryset=TipoMaquinaria.objects.order_by(
+            'nombre_tipo'
+        ),
+        required=False,
+        empty_label='Todos los tipos'
+    )
+
+    tipo_servicio = forms.ModelChoiceField(
+        label='Tipo de servicio',
+        queryset=TipoServicio.objects.order_by('nombre'),
+        required=False,
+        empty_label='Todos los servicios'
+    )
+
+    estado_servicio = forms.ModelChoiceField(
+        label='Estado del servicio',
+        queryset=EstadoServicio.objects.exclude(
+            nombre_estado__iexact='Cancelado'
+        ).order_by('nombre_estado'),
+        required=False,
+        empty_label='Todos los estados'
+    )
+
+    # ==========================================
+    # INFORMACIÓN FINANCIERA
+    # ==========================================
+
+    estado = forms.ChoiceField(
+        label='Estado del pago',
+        required=False,
+        choices=[
+            ('', 'Todos los estados'),
+            ('Pendiente', 'Pendiente'),
+            ('Parcial', 'Parcial'),
+            ('Vencido', 'Vencido'),
+            ('Pagado', 'Pagado'),
+            ('Sin finalizar', 'Sin finalizar'),
+        ]
+    )
+
+    unidad = forms.ChoiceField(
+        label='Modalidad de cobro',
+        required=False,
+        choices=[
+            ('', 'Todas las modalidades'),
+            ('hectarea', 'Por hectárea'),
+            ('hora', 'Por hora'),
+        ]
+    )
+
+    monto_minimo = forms.DecimalField(
+        label='Monto mínimo (CLP)',
+        required=False,
+        min_value=0,
+        max_digits=20,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={
+            'placeholder': 'Desde $0'
+        })
+    )
+
+    monto_maximo = forms.DecimalField(
+        label='Monto máximo (CLP)',
+        required=False,
+        min_value=0,
+        max_digits=20,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={
+            'placeholder': 'Sin límite'
+        })
+    )
+
+    saldo_minimo = forms.DecimalField(
+        label='Saldo mínimo (CLP)',
+        required=False,
+        min_value=0,
+        max_digits=20,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={
+            'placeholder': 'Desde $0'
+        })
+    )
+
+    # ==========================================
+    # ORDENAMIENTO Y PAGINACIÓN
+    # ==========================================
+
+    ordenar = forms.ChoiceField(
+        label='Ordenar por',
+        required=False,
+        choices=[
+            ('recientes', 'Más recientes primero'),
+            ('antiguos', 'Más antiguos primero'),
+            ('monto_mayor', 'Mayor monto facturado'),
+            ('monto_menor', 'Menor monto facturado'),
+            ('saldo_mayor', 'Mayor saldo pendiente'),
+            ('cliente', 'Cliente (A-Z)'),
+            ('maquinaria', 'Maquinaria (A-Z)'),
+        ],
+        initial='recientes'
+    )
+
+    por_pagina = forms.ChoiceField(
+        label='Registros por página',
+        required=False,
+        choices=[
+            ('15', '15 registros'),
+            ('25', '25 registros'),
+            ('50', '50 registros'),
+            ('100', '100 registros'),
+        ],
+        initial='15'
+    )
+
+    # ==========================================
+    # VALIDACIONES
+    # ==========================================
 
     def clean(self):
+
         datos = super().clean()
-        desde, hasta = datos.get('desde'), datos.get('hasta')
+
+        desde = datos.get('desde')
+        hasta = datos.get('hasta')
+
+        monto_minimo = datos.get('monto_minimo')
+        monto_maximo = datos.get('monto_maximo')
+
         if desde and hasta and desde > hasta:
-            self.add_error('hasta', 'La fecha final debe ser igual o posterior a la inicial.')
+            self.add_error(
+                'hasta',
+                'La fecha final debe ser posterior o igual a la inicial.'
+            )
+
+        if (
+            monto_minimo is not None
+            and monto_maximo is not None
+            and monto_minimo > monto_maximo
+        ):
+            self.add_error(
+                'monto_maximo',
+                'El monto máximo debe ser mayor o igual al mínimo.'
+            )
+
         return datos
+
+
+class FiltrosCobranzaSimpleForm(forms.Form):
+
+    buscar = forms.CharField(
+        label='Buscar cliente o maquinaria',
+        required=False,
+        max_length=100,
+        widget=forms.TextInput(attrs={
+            'placeholder': 'Nombre, patente o predio...'
+        })
+    )
+
+    estado = forms.ChoiceField(
+        label='Estado del pago',
+        required=False,
+        choices=[
+            ('', 'Todos los estados'),
+            ('Pendiente', 'Pendiente'),
+            ('Parcial', 'Parcial'),
+            ('Vencido', 'Vencido'),
+            ('Pagado', 'Pagado'),
+            ('Sin finalizar', 'Sin finalizar'),
+        ]
+    )
 
 
 class TipoServicioForm(forms.ModelForm):

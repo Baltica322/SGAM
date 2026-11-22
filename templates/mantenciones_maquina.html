@@ -1,54 +1,335 @@
 {% extends 'catalogo_servicios.html' %}
-{% load humanize %}
-{% block titulo %}Mantenciones de {{ maquina.nombre_equipo }}{% endblock %}
-{% block seccion %}<a href="{% url 'maquinarias' %}">Maquinarias</a> / Mantenciones{% endblock %}
-{% block encabezado %}Mantenciones de {{ maquina.nombre_equipo }}{% endblock %}
-{% block descripcion %}<p>{{ pagina.paginator.count }} mantención{{ pagina.paginator.count|pluralize:"es" }} · Costo acumulado ${{ total_mantenciones|floatformat:-2|intcomma }}</p>{% endblock %}
-{% block accion %}<a class="clientes-btn-clear" href="{% url 'detalle_maquina' maquina.pk %}">Volver a la ficha</a>{% endblock %}
+{% load static humanize %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'mantenciones_maquina.css' %}">
+{% endblock %}
+
+{% block titulo %}
+    Mantenciones de {{ maquina.nombre_equipo }}
+{% endblock %}
+
+{% block seccion %}
+    <a href="{% url 'maquinarias' %}">Maquinarias</a> / Mantenciones
+{% endblock %}
+
+{% block encabezado %}
+    Mantenciones de {{ maquina.nombre_equipo }}
+{% endblock %}
+
+{% block descripcion %}
+    <p>
+        Registro y seguimiento de las intervenciones del equipo.
+    </p>
+{% endblock %}
+
+{% block accion %}
+    <a class="mantencion-btn-back"
+       href="{% url 'detalle_maquina' maquina.pk %}">
+        ← Volver a la ficha
+    </a>
+{% endblock %}
+
 {% block contenido %}
-<div class="cliente-form-card">
-    <form method="post" class="cliente-form">
-        {% csrf_token %}
-        <h2>Registrar mantención</h2>
-        {{ form.non_field_errors }}
-        <div class="cliente-form-grid">
-            {% for campo in form %}
-            <div class="cliente-form-field">
-                {{ campo.label_tag }}
+
+<div class="mantenciones-workspace">
+
+    <!-- INDICADORES KPI -->
+    <section class="kpi-grid mantenciones-kpis">
+
+        <!-- TOTAL MANTENCIONES -->
+        <article class="kpi-card kpi-neutral">
+
+            <div class="kpi-header">
+
+                <span class="kpi-label">
+                    Total mantenciones
+                </span>
+
+                <div class="kpi-icon">
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+
+                        <path d="M14.7 6.3a4 4 0 0 0 5.7 5.7L22 10.4a6 6 0 0 1-7.9 7.9L6 22l-4-4 7.7-8.1a6 6 0 0 1 7.9-7.9z"/>
+
+                    </svg>
+                </div>
+
+            </div>
+
+            <strong class="kpi-value">
+                {{ pagina.paginator.count }}
+            </strong>
+
+            <span class="kpi-description">
+                Intervenciones registradas
+            </span>
+
+        </article>
+
+        <!-- COSTO ACUMULADO -->
+        <article class="kpi-card kpi-success">
+
+            <div class="kpi-header">
+
+                <span class="kpi-label">
+                    Costo acumulado
+                </span>
+
+                <div class="kpi-icon">
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+
+                        <rect x="3" y="5" width="18" height="14" rx="2"/>
+                        <path d="M16 10h5v4h-5a2 2 0 0 1 0-4z"/>
+
+                    </svg>
+                </div>
+
+            </div>
+
+            <strong class="kpi-value mantencion-kpi-money">
+                ${{ total_mantenciones|floatformat:-2|intcomma }}
+            </strong>
+
+            <span class="kpi-description">
+                Inversión acumulada en mantenimiento
+            </span>
+
+        </article>
+
+    </section>
+
+
+    <!-- REGISTRAR MANTENCIÓN -->
+    <section class="mantencion-card">
+
+        <div class="mantencion-card-header">
+
+            <span class="mantencion-eyebrow">
+                NUEVA INTERVENCIÓN
+            </span>
+
+            <h2>Registrar mantención</h2>
+
+            <p>
+                Completa la información del trabajo realizado
+                sobre la maquinaria.
+            </p>
+
+        </div>
+
+        <form method="post" class="mantencion-form">
+
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="mantencion-form-errors">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            {% for campo in form.hidden_fields %}
                 {{ campo }}
                 {{ campo.errors }}
-            </div>
             {% endfor %}
+
+            <div class="mantencion-form-grid">
+
+                {% for campo in form.visible_fields %}
+
+                    <div class="mantencion-field {% if campo.name == 'descripcion' %}mantencion-field-full{% endif %}">
+
+                        {{ campo.label_tag }}
+
+                        {{ campo }}
+
+                        {% if campo.help_text %}
+                            <small class="mantencion-help">
+                                {{ campo.help_text }}
+                            </small>
+                        {% endif %}
+
+                        {{ campo.errors }}
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="mantencion-form-actions">
+
+                <button type="submit"
+                        class="mantencion-btn-save">
+
+                    Guardar mantención
+
+                    <span aria-hidden="true">✓</span>
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+
+
+    <!-- HISTORIAL DE MANTENCIONES -->
+    <section class="mantencion-card">
+
+        <div class="mantencion-card-header">
+
+            <span class="mantencion-eyebrow">
+                HISTORIAL DEL EQUIPO
+            </span>
+
+            <h2>Historial de mantenciones</h2>
+
+            <p>
+                Consulta los trabajos realizados y sus costos asociados.
+            </p>
+
         </div>
-        <div class="cliente-form-actions">
-            <button type="submit" class="clientes-btn-primary">Guardar mantención</button>
+
+        <div class="mantencion-table-scroll">
+
+            <table class="mantencion-table">
+
+                <thead>
+                    <tr>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Trabajo realizado</th>
+                        <th scope="col">Costo</th>
+                        <th scope="col">Próxima mantención</th>
+                        <th scope="col">Registrado por</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for mantencion in pagina %}
+
+                        <tr>
+
+                            <td class="mantencion-date">
+
+                                {{ mantencion.fecha|date:"d/m/Y" }}
+
+                            </td>
+
+                            <td class="mantencion-description">
+
+                                {{ mantencion.descripcion }}
+
+                            </td>
+
+                            <td class="mantencion-cost">
+
+                                ${{ mantencion.costo|floatformat:-2|intcomma }}
+
+                            </td>
+
+                            <td>
+
+                                {% if mantencion.proxima_fecha %}
+
+                                    <span class="mantencion-date-badge">
+
+                                        {{ mantencion.proxima_fecha|date:"d/m/Y" }}
+
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="mantencion-no-date">
+                                        Sin definir
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                <div class="mantencion-user">
+
+                                    <span class="mantencion-user-avatar">
+
+                                        {{ mantencion.registrada_por.get_username|first|upper }}
+
+                                    </span>
+
+                                    <span>
+
+                                        {{ mantencion.registrada_por.get_username }}
+
+                                    </span>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="5">
+
+                                <div class="mantencion-empty">
+
+                                    <span class="mantencion-empty-icon">
+
+                                        <svg viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="1.8"
+                                             aria-hidden="true">
+
+                                            <rect x="5" y="4" width="14" height="17" rx="2"/>
+                                            <path d="M9 9h6M9 13h6M9 17h4"/>
+
+                                        </svg>
+
+                                    </span>
+
+                                    <strong>
+                                        Sin mantenciones registradas
+                                    </strong>
+
+                                    <p>
+                                        Registra la primera intervención de este equipo.
+                                    </p>
+
+                                </div>
+
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
         </div>
-    </form>
+
+        {% include 'paginacion.html' %}
+
+    </section>
+
 </div>
 
-<div class="clientes-table-card">
-    <div class="clientes-table-scroll">
-        <table class="clientes-table">
-            <caption>Historial de mantenciones</caption>
-            <thead><tr>
-                <th scope="col">Fecha</th><th scope="col">Trabajo realizado</th><th scope="col">Costo</th>
-                <th scope="col">Próxima fecha</th><th scope="col">Registró</th>
-            </tr></thead>
-            <tbody>
-                {% for mantencion in pagina %}
-                    <tr>
-                        <td>{{ mantencion.fecha|date:"d/m/Y" }}</td>
-                        <td>{{ mantencion.descripcion }}</td>
-                        <td>${{ mantencion.costo|floatformat:-2|intcomma }}</td>
-                        <td>{{ mantencion.proxima_fecha|date:"d/m/Y"|default:"Sin fecha" }}</td>
-                        <td>{{ mantencion.registrada_por.get_username }}</td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="5" class="clientes-empty">Este equipo todavía no tiene mantenciones registradas.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-    {% include 'paginacion.html' %}
-</div>
 {% endblock %}

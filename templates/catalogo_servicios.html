@@ -7,6 +7,9 @@
     <title>{% block titulo %}Tipos de servicio{% endblock %} | SGAM</title>
     <link rel="stylesheet" href="{% static 'inicio.css' %}">
     <link rel="stylesheet" href="{% static 'clientes.css' %}">
+    <link rel="stylesheet" href="{% static 'kpi.css' %}">
+
+    {% block extra_css %}{% endblock %}
 </head>
 <body>
 <div class="app-layout">
@@ -39,6 +42,58 @@
                     {% endblock %}
                 </div>
                 {% block contenido %}
+                <!-- INDICADORES KPI -->
+                <div class="kpi-grid">
+
+                    <div class="kpi-card kpi-neutral">
+                        <span class="kpi-label">Tipos de servicio</span>
+
+                        <strong class="kpi-value">
+                            {{ total_tipos }}
+                        </strong>
+
+                        <span class="kpi-description">
+                            Tipos registrados
+                        </span>
+                    </div>
+
+                    <div class="kpi-card kpi-success">
+                        <span class="kpi-label">Tipos activos</span>
+
+                        <strong class="kpi-value">
+                            {{ tipos_activos }}
+                        </strong>
+
+                        <span class="kpi-description">
+                            Disponibles para arriendos
+                        </span>
+                    </div>
+
+                    <div class="kpi-card kpi-warning">
+                        <span class="kpi-label">Tipos inactivos</span>
+
+                        <strong class="kpi-value">
+                            {{ tipos_inactivos }}
+                        </strong>
+
+                        <span class="kpi-description">
+                            Servicios deshabilitados
+                        </span>
+                    </div>
+
+                    <div class="kpi-card kpi-info">
+                        <span class="kpi-label">Más utilizado</span>
+
+                        <strong class="kpi-value kpi-value-text">
+                            {{ servicio_mas_utilizado }}
+                        </strong>
+
+                        <span class="kpi-description">
+                            {{ cantidad_servicio_mas_utilizado }} arriendos
+                        </span>
+                    </div>
+
+                </div>
                 <div class="clientes-table-card">
                     <div class="clientes-table-scroll">
                         <table class="clientes-table">

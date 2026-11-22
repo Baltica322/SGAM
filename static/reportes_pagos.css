@@ -3,7 +3,7 @@
 .reportes-heading{margin-bottom:22px}
 .reportes-eyebrow{display:block;font-size:11px;font-weight:700;letter-spacing:1px;color:#64786c}
 .reportes-heading h1{font-size:26px;line-height:1.25;color:#17382b;margin:6px 0 8px}
-.reportes-heading p,.reportes-section-heading p{font-size:13px;color:#7b8e83;margin:0;line-height:1.5}
+.reportes-heading p{font-size:13px;color:#7b8e83;margin:0;line-height:1.5}
 /* Indicadores */
 .reportes-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:22px}
 .reporte-stat-card{display:flex;flex-direction:column;gap:10px;min-width:0;padding:20px;background:#fff;border:1px solid #dce5df;border-radius:12px}
@@ -27,10 +27,6 @@
 .reporte-monto{font-weight:700;color:#17382b!important}
 .reportes-empty{text-align:center;padding:32px!important;color:#7b8e83!important}
 /* Estado de pagos */
-.pago-badge{display:inline-flex;padding:6px 11px;border-radius:7px;font-size:11px;font-weight:600}
-.pago-badge.pagado{color:#15803d;background:#dcfce7}
-.pago-badge.pendiente{color:#b45309;background:#fef3c7}
-.pago-badge.vencido{color:#dc2626;background:#fee2e2}
 .pago-completado{font-size:11px;color:#15803d;font-weight:600}
 .pago-proximamente{font-size:11px;color:#8fa99b}
 .btn-registrar-pago{display:inline-flex;align-items:center;justify-content:center;padding:8px 13px;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
@@ -38,104 +34,577 @@
 /* Mensajes */
 .reporte-alert{padding:13px 16px;margin-bottom:20px;border-radius:9px;background:#e8f6ed;color:#166534;border:1px solid #cce8d5;font-size:13px}
 .reporte-alert-error{background:#fff0ee;color:#b42318;border-color:#f5d1cc}
-/* Comparativos */
-.reportes-comparativos{margin-top:24px}
-.reportes-section-heading{margin-bottom:16px}
-.reportes-section-heading h2{font-size:21px;line-height:1.3;color:#17382b;margin:5px 0 5px}
-.reportes-charts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch;margin-bottom:18px}
-.reporte-chart-card{display:flex;flex-direction:column;min-width:0;padding:20px;background:#fff;border:1px solid #dce5df;border-radius:12px}
-.reporte-chart-card h3{font-size:15px;font-weight:700;color:#17382b;margin:0 0 4px}
-.reporte-chart-card p{font-size:12px;line-height:1.5;color:#7b8e83;margin:0 0 12px}
-.reporte-chart-container{position:relative;width:100%;height:230px;min-height:0;flex:none}
-.reporte-chart-container canvas{display:block;width:100%!important;height:100%!important}
-.reporte-comparativo-tabla{margin-bottom:18px}
-.reporte-comparativo-tabla .reportes-table-heading h2{font-size:15px}
-.reporte-valor-pagado{color:#15803d!important;font-weight:700}
-.reporte-valor-pendiente{color:#d97706!important;font-weight:700}
-/* Modal de confirmación */
-.pago-modal-overlay[hidden]{display:none}
-.pago-modal-overlay{position:fixed;inset:0;z-index:9999;display:flex;justify-content:center;align-items:center;padding:20px;background:rgba(15,23,20,.55)}
-.pago-modal{width:100%;max-width:430px;padding:32px;border-radius:15px;background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.18);text-align:center;box-sizing:border-box}
-.pago-modal-icon{width:58px;height:58px;margin:0 auto 18px;border-radius:50%;background:#dcfce7;color:#15803d;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700}
-.pago-modal h2{font-size:21px;color:#17382b;margin:0 0 12px}
-.pago-modal>p{font-size:13px;color:#64786c;line-height:1.6;margin:0 0 18px}
-.pago-modal-details{background:#f7faf8;border:1px solid #e6eee8;border-radius:10px;padding:18px;margin-bottom:16px}
-.pago-modal-details>div{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
-.pago-modal-details>div:last-child{margin-bottom:0}
-.pago-modal-details span{color:#64786c;font-size:12px}
-.pago-modal-details strong{color:#17382b;font-size:13px;text-align:right}
-.pago-modal-details .pago-modal-monto{color:#15803d;font-size:19px}
-.pago-modal .pago-modal-note{color:#8a9a90;font-size:11px;margin-bottom:0}
-.pago-modal-actions{display:flex;justify-content:center;gap:12px;margin-top:25px}
-.pago-modal-actions form{margin:0}
-.pago-modal-cancel,.pago-modal-confirm{min-height:43px;padding:0 20px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer}
-.pago-modal-cancel{background:#f3f5f4;color:#425c4c;border:1px solid #dce5df}
-.pago-modal-cancel:hover{background:#e5eae7}
-.pago-modal-confirm{background:#15803d;color:#fff;border:1px solid #15803d}
-.pago-modal-confirm:hover{background:#166534}
-.pago-modal-confirm:disabled{opacity:.6;cursor:wait}
 /* Responsive */
 @media(max-width:1200px){.reportes-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:900px){.reportes-charts-grid{grid-template-columns:1fr}.reporte-chart-container{height:250px}}
-@media(max-width:600px){.reportes-stats{grid-template-columns:1fr}.reporte-stat-card strong{font-size:21px}.reportes-heading h1{font-size:23px}.reportes-section-heading h2{font-size:20px}.reporte-chart-card{padding:16px}.reporte-chart-container{height:225px}.pago-modal{padding:24px 18px}.pago-modal-actions{flex-wrap:wrap}}
+@media(max-width:600px){.reportes-stats{grid-template-columns:1fr}.reporte-stat-card strong{font-size:21px}.reportes-heading h1{font-size:23px}}
 
-.reportes-filtros,
-.reportes-exportar {
+/* =========================================
+   FILTROS DE REPORTES
+========================================= */
+
+.reportes-filtros {
     display: flex;
+    align-items: flex-end;
     flex-wrap: wrap;
-    align-items: end;
-    gap: 12px;
-    margin-bottom: 20px;
+    gap: 16px;
+    padding: 20px;
+    margin-bottom: 18px;
+
+    background: #ffffff;
+    border: 1px solid #dce5df;
+    border-radius: 12px;
 }
 
 .reportes-filtros > span {
     flex-basis: 100%;
+    color: #17382b;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.reportes-filtros > div {
+    flex: 1 1 170px;
+    min-width: 0;
+}
+
+.reportes-filtros label {
+    display: block;
+    margin-bottom: 7px;
+    color: #425c4c;
+    font-size: 12px;
     font-weight: 600;
 }
 
-.reportes-filtros label,
-.cobranza-detalle label {
-    display: block;
-    margin-bottom: 4px;
+.reportes-filtros input,
+.reportes-filtros select {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px 12px;
+
+    border: 1px solid #dce5df;
+    border-radius: 8px;
+    background: #f9fbfa;
+
+    font-family: inherit;
+    font-size: 13px;
+    color: #17382b;
+    outline: none;
+    box-sizing: border-box;
+
+    transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.reportes-filtros input,
-.reportes-filtros select,
-.cobranza-detalle input {
-    border: 1px solid #b3c6bf;
-    border-radius: 6px;
-    padding: 8px;
-    background: #fff;
+.reportes-filtros input:focus,
+.reportes-filtros select:focus {
+    background: #ffffff;
+    border-color: #398057;
+    box-shadow: 0 0 0 3px rgba(57, 128, 87, 0.10);
 }
+
+.reportes-filtros .helptext {
+    display: block;
+    margin-top: 5px;
+    font-size: 11px;
+    color: #64786c;
+}
+
+.reportes-filtros .errorlist {
+    list-style: none;
+    padding: 0;
+    margin-bottom: 6px;
+    color: #dc2626;
+    font-size: 12px;
+}
+
+/* BOTÓN FILTRAR */
 
 .reportes-filtros button {
-    padding: 8px 14px;
-    border: 0;
-    border-radius: 6px;
-    background: #105447;
-    color: #fff;
+    min-height: 42px;
+    padding: 10px 22px;
+
+    background: #2b6046;
+    border: 1px solid #2b6046;
+    border-radius: 8px;
+
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
     cursor: pointer;
+
+    transition: background 0.2s;
 }
 
-.reportes-exportar a,
-.reportes-filtros a,
-.cobranza-detalle summary {
-    color: #105447;
-    font-weight: 650;
-    cursor: pointer;
+.reportes-filtros button:hover {
+    background: #214b37;
 }
+
+/* LIMPIAR FILTROS */
+
+.reportes-filtros a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 42px;
+    padding: 10px 18px;
+
+    border: 1px solid #dce5df;
+    border-radius: 8px;
+    background: #ffffff;
+
+    color: #64786c;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    box-sizing: border-box;
+}
+
+.reportes-filtros a:hover {
+    background: #f1f5f2;
+    color: #17382b;
+}
+
+
+/* =========================================
+   EXPORTACIÓN DE REPORTES
+========================================= */
+
+.reportes-exportar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px;
+    margin-bottom: 22px;
+
+    background: #ffffff;
+    border: 1px solid #dce5df;
+    border-radius: 12px;
+}
+
+.reportes-exportar a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    min-height: 38px;
+    padding: 9px 14px;
+
+    background: #f6f9f7;
+    border: 1px solid #dce5df;
+    border-radius: 8px;
+
+    color: #2b6046;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+
+    transition: all 0.2s ease;
+}
+
+.reportes-exportar a:hover {
+    background: #e8f2eb;
+    border-color: #b5cebc;
+    transform: translateY(-1px);
+}
+
+/* EXPORTACIÓN PDF */
+
+.reportes-exportar a[href*="exportar=pdf"] {
+    background: #fff1f2;
+    border-color: #fecdd3;
+    color: #be123c;
+}
+
+.reportes-exportar a[href*="exportar=pdf"]:hover {
+    background: #ffe4e6;
+}
+
+/* EXPORTACIÓN CSV */
+
+.reportes-exportar a:not([href*="exportar=pdf"]) {
+    background: #edf7ef;
+    border-color: #cde5d2;
+    color: #26703b;
+}
+
+.reportes-exportar a:not([href*="exportar=pdf"]):hover {
+    background: #ddecdf;
+}
+
+
+/* =========================================
+   REGISTRO DE PAGOS Y ABONOS
+========================================= */
+
+.cobranza-detalle {
+    min-width: 145px;
+}
+
+.cobranza-detalle summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    padding: 9px 12px;
+
+    border: 1px solid #bfdbfe;
+    border-radius: 7px;
+    background: #eff6ff;
+
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+
+    transition: background 0.2s;
+}
+
+.cobranza-detalle summary::-webkit-details-marker {
+    display: none;
+}
+
+.cobranza-detalle summary::after {
+    content: "⌄";
+    font-size: 14px;
+}
+
+.cobranza-detalle[open] summary::after {
+    content: "⌃";
+}
+
+.cobranza-detalle summary:hover {
+    background: #dbeafe;
+}
+
+.cobranza-detalle[open] {
+    min-width: 240px;
+}
+
+/* FORMULARIO DE PAGO */
 
 .cobranza-detalle form {
-    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    padding: 14px;
+    margin-top: 10px;
+
+    background: #f8faf9;
+    border: 1px solid #dce5df;
+    border-radius: 9px;
 }
 
-.cobranza-detalle input {
-    width: 100%;
-    min-width: 120px;
-    margin-bottom: 6px;
+.cobranza-detalle label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #425c4c;
 }
+
+.cobranza-detalle input[type="number"] {
+    width: 100%;
+    min-height: 38px;
+    padding: 9px 10px;
+
+    border: 1px solid #dce5df;
+    border-radius: 7px;
+    background: #ffffff;
+
+    font-size: 13px;
+    font-family: inherit;
+    color: #17382b;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.cobranza-detalle input[type="number"]:focus {
+    border-color: #398057;
+    box-shadow: 0 0 0 3px rgba(57, 128, 87, 0.10);
+}
+
+/* OCULTAR CAMPO DE REFERENCIA Y CSRF */
+
+.cobranza-detalle input[type="hidden"] {
+    display: none;
+}
+
+/* GUARDAR PAGO */
+
+.cobranza-detalle .btn-registrar-pago {
+    width: 100%;
+    min-height: 38px;
+    margin-top: 4px;
+
+    background: #2b6046;
+    border: 1px solid #2b6046;
+    color: #ffffff;
+
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.cobranza-detalle .btn-registrar-pago:hover {
+    background: #214b37;
+    border-color: #214b37;
+}
+
+
+/* =========================================
+   HISTORIAL DE ABONOS
+========================================= */
+
+.cobranza-detalle ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    margin: 10px 0 0;
+    padding: 0;
+
+    list-style: none;
+}
+
+.cobranza-detalle ul::before {
+    content: "HISTORIAL DE PAGOS";
+
+    margin-top: 4px;
+    margin-bottom: 2px;
+
+    color: #64786c;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.cobranza-detalle li {
+    padding: 10px 12px;
+
+    border: 1px solid #dce5df;
+    border-left: 3px solid #398057;
+    border-radius: 7px;
+    background: #f7faf8;
+
+    color: #425c4c;
+    font-size: 11px;
+    line-height: 1.6;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   ESTADOS DE PAGO
+========================================= */
+
+.pago-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    padding: 6px 10px;
+    border-radius: 7px;
+
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.pago-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* PAGADO */
+
+.pago-badge.pagado {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+/* PENDIENTE */
+
+.pago-badge.pendiente {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+/* VENCIDO */
+
+.pago-badge.vencido {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+/* PAGO PARCIAL */
 
 .pago-badge.parcial {
     background: #e8effd;
     color: #224389;
 }
+
+/* SERVICIO SIN FINALIZAR */
+
+.pago-badge.sin.finalizar,
+.pago-badge.sin-finalizar {
+    background: #f1f3f5;
+    color: #64748b;
+}
+
+
+/* =========================================
+   AJUSTES DE TABLA
+========================================= */
+
+.reportes-table th {
+    font-size: 11px;
+    letter-spacing: 0.2px;
+}
+
+.reportes-table td {
+    vertical-align: top;
+    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
+}
+
+.reportes-table td small {
+    display: inline-block;
+    margin-top: 3px;
+
+    color: #64786c;
+    font-size: 11px;
+}
+
+.reportes-table td:nth-child(6) {
+    color: #15803d;
+    font-weight: 600;
+}
+
+.reportes-table td:nth-child(7) {
+    color: #b45309;
+    font-weight: 600;
+}
+
+.reportes-table-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #b5c9bb #f3f6f4;
+}
+
+.reportes-table-scroll::-webkit-scrollbar {
+    height: 7px;
+}
+
+.reportes-table-scroll::-webkit-scrollbar-thumb {
+    background: #b5c9bb;
+    border-radius: 8px;
+}
+
+
+/* =========================================
+   PAGINACIÓN
+========================================= */
+
+.reportes-workspace .pagination,
+.reportes-workspace .paginacion,
+.reportes-workspace .pagination-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    padding: 16px 20px;
+
+    border-top: 1px solid #e6eee8;
+    color: #64786c;
+    font-size: 12px;
+}
+
+.reportes-workspace .pagination a,
+.reportes-workspace .paginacion a,
+.reportes-workspace .pagination-controls a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 34px;
+    padding: 7px 12px;
+
+    background: #ffffff;
+    border: 1px solid #dce5df;
+    border-radius: 7px;
+
+    color: #2b6046;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.reportes-workspace .pagination a:hover,
+.reportes-workspace .paginacion a:hover,
+.reportes-workspace .pagination-controls a:hover {
+    background: #e8f2eb;
+}
+
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 900px) {
+
+    .reportes-filtros {
+        gap: 12px;
+    }
+
+    .reportes-filtros > div {
+        flex-basis: 40%;
+    }
+
+    .reportes-exportar a {
+        flex: 1 1 40%;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .reportes-filtros {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 16px;
+    }
+
+    .reportes-filtros > div {
+        flex: initial;
+        width: 100%;
+    }
+
+    .reportes-filtros button,
+    .reportes-filtros a {
+        width: 100%;
+    }
+
+    .reportes-exportar {
+        flex-direction: column;
+        padding: 14px;
+    }
+
+    .reportes-exportar a {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .reportes-table td,
+    .reportes-table th {
+        padding: 12px;
+    }
+}
+

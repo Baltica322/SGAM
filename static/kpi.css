@@ -1,0 +1,194 @@
+/* ==========================================
+   SGAM - COMPONENTES KPI
+========================================== */
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.kpi-card {
+    --kpi-color: #2b6046;
+    --kpi-background: #eaf3ec;
+
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    min-width: 0;
+    padding: 20px;
+
+    background: #ffffff;
+    border: 1px solid #dce5df;
+    border-radius: 12px;
+
+    box-shadow: 0 2px 5px rgba(23, 56, 43, 0.025);
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        transform 0.2s ease;
+}
+
+.kpi-card:hover {
+    border-color: #b9cec0;
+    box-shadow: 0 5px 15px rgba(23, 56, 43, 0.06);
+    transform: translateY(-2px);
+}
+
+
+/* ENCABEZADO */
+
+.kpi-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.kpi-label {
+    color: #64786c;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+/* ICONOS */
+
+.kpi-icon {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+
+    background: var(--kpi-background);
+    color: var(--kpi-color);
+
+    border-radius: 9px;
+}
+
+.kpi-icon svg {
+    width: 19px;
+    height: 19px;
+}
+
+
+/* VALORES */
+
+.kpi-value {
+    color: var(--kpi-color);
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.2;
+
+    letter-spacing: -0.8px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.kpi-description {
+    color: #7b8e83;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+
+/* ==========================================
+   VARIANTES DE COLOR
+========================================== */
+
+.kpi-neutral {
+    --kpi-color: #17382b;
+    --kpi-background: #edf2ef;
+}
+
+.kpi-success {
+    --kpi-color: #15803d;
+    --kpi-background: #e8f6ed;
+}
+
+.kpi-warning {
+    --kpi-color: #d97706;
+    --kpi-background: #fff4e5;
+}
+
+.kpi-danger {
+    --kpi-color: #dc2626;
+    --kpi-background: #fef2f2;
+}
+
+.kpi-info {
+    --kpi-color: #2563eb;
+    --kpi-background: #eff6ff;
+}
+
+.kpi-gray {
+    --kpi-color: #64748b;
+    --kpi-background: #f1f5f9;
+}
+
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
+@media (max-width: 1150px) {
+
+    .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .kpi-grid {
+        gap: 10px;
+    }
+
+    .kpi-card {
+        padding: 14px;
+        gap: 9px;
+    }
+
+    .kpi-value {
+        font-size: 25px;
+    }
+
+    .kpi-label {
+        font-size: 11px;
+    }
+
+    .kpi-icon {
+        width: 30px;
+        height: 30px;
+    }
+
+    .kpi-icon svg {
+        width: 16px;
+        height: 16px;
+    }
+
+}
+
+@media (max-width: 380px) {
+
+    .kpi-grid {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+/* KPI CON VALORES DE TEXTO */
+
+.kpi-value.kpi-value-text {
+    font-size: 23px;
+    line-height: 1.3;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}

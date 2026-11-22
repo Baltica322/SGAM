@@ -8,6 +8,7 @@
     <title>Maquinarias | Fundo San Carlos</title>
     <link rel="stylesheet" href="{% static 'inicio.css' %}">
     <link rel="stylesheet" href="{% static 'maquinarias.css' %}">
+    <link rel="stylesheet" href="{% static 'kpi.css' %}">
 </head>
 <body>
     <div class="app-layout">
@@ -54,22 +55,160 @@
                         {% endfor %}
                     {% endif %}
 
-                    <!-- INDICADORES -->
-                    <div class="maquinaria-stats">
-                        <div class="stat-chip stat-total">
-                            <span class="stat-dot"></span>
-                            {{ total_maquinas }} registradas
+                    <!-- INDICADORES KPI -->
+                    <section class="kpi-grid" aria-label="Indicadores de maquinaria">
+
+                        <!-- TOTAL MAQUINARIA -->
+                        <div class="kpi-card kpi-neutral">
+
+                            <div class="kpi-header">
+
+                                <span class="kpi-label">
+                                    Total maquinaria
+                                </span>
+
+                                <div class="kpi-icon">
+                                    <svg viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true">
+
+                                        <rect x="3" y="3" width="7" height="7" rx="1"/>
+                                        <rect x="14" y="3" width="7" height="7" rx="1"/>
+                                        <rect x="3" y="14" width="7" height="7" rx="1"/>
+                                        <rect x="14" y="14" width="7" height="7" rx="1"/>
+
+                                    </svg>
+                                </div>
+
+                            </div>
+
+                            <strong class="kpi-value">
+                                {{ total_maquinas }}
+                            </strong>
+
+                            <span class="kpi-description">
+                                Equipos registrados en el sistema
+                            </span>
+
                         </div>
-                        <div class="stat-chip stat-available">
-                            <span class="stat-dot"></span>
-                            {{ disponibles }} disponibles
+
+
+                        <!-- DISPONIBLES -->
+                        <div class="kpi-card kpi-success">
+
+                            <div class="kpi-header">
+
+                                <span class="kpi-label">
+                                    Disponibles
+                                </span>
+
+                                <div class="kpi-icon">
+                                    <svg viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true">
+
+                                        <circle cx="12" cy="12" r="9"/>
+                                        <path d="m8 12 3 3 5-6"/>
+
+                                    </svg>
+                                </div>
+
+                            </div>
+
+                            <strong class="kpi-value">
+                                {{ disponibles }}
+                            </strong>
+
+                            <span class="kpi-description">
+                                Equipos disponibles para arriendo
+                            </span>
+
                         </div>
-                        <div class="stat-chip stat-inactive">
-                            <span class="stat-dot"></span>
-                            {{ no_disponibles }} fuera de servicio
+
+
+                        <!-- EN FAENA -->
+                        <div class="kpi-card kpi-warning">
+
+                            <div class="kpi-header">
+
+                                <span class="kpi-label">
+                                    En faena
+                                </span>
+
+                                <div class="kpi-icon">
+                                    <svg viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true">
+
+                                        <circle cx="12" cy="12" r="9"/>
+                                        <path d="M12 7v5l3 2"/>
+
+                                    </svg>
+                                </div>
+
+                            </div>
+
+                            <strong class="kpi-value">
+                                {{ en_faena }}
+                            </strong>
+
+                            <span class="kpi-description">
+                                Equipos con servicios en curso
+                            </span>
+
                         </div>
-                        <div class="stat-chip stat-total">{{ en_faena }} en faena</div>
-                    </div>
+
+
+                        <!-- FUERA DE SERVICIO -->
+                        <div class="kpi-card kpi-danger">
+
+                            <div class="kpi-header">
+
+                                <span class="kpi-label">
+                                    Fuera de servicio
+                                </span>
+
+                                <div class="kpi-icon">
+                                    <svg viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true">
+
+                                        <circle cx="12" cy="12" r="9"/>
+                                        <path d="M12 8v4"/>
+                                        <path d="M12 16h.01"/>
+
+                                    </svg>
+                                </div>
+
+                            </div>
+
+                            <strong class="kpi-value">
+                                {{ no_disponibles }}
+                            </strong>
+
+                            <span class="kpi-description">
+                                Equipos inactivos o no operativos
+                            </span>
+
+                        </div>
+
+                    </section>
 
                     <!-- FILTROS -->
                     <form method="GET" action="{% url 'maquinarias' %}" class="maquinaria-filters">
@@ -151,13 +290,33 @@
                                             </td>
                                             <td>
                                                 <div class="availability-cell">
+
                                                     {% if not maquina.maquina_activa %}
-                                                        <span class="availability-text">No — Inactiva</span>
+
+                                                        <span class="availability-text availability-unavailable">
+                                                            No — Inactiva
+                                                        </span>
+
+                                                    {% elif maquina.id_estadomaquina.nombre_estado|lower != 'operativa' %}
+
+                                                        <span class="availability-text availability-unavailable">
+                                                            No — Fuera de servicio
+                                                        </span>
+
                                                     {% elif maquina.esta_arrendada %}
-                                                        <span class="availability-text">No — Arrendada</span>
+
+                                                        <span class="availability-text availability-busy">
+                                                            No — Arrendada
+                                                        </span>
+
                                                     {% else %}
-                                                        <span class="availability-text">Sí — Disponible</span>
+
+                                                        <span class="availability-text availability-available">
+                                                            Sí — Disponible
+                                                        </span>
+
                                                     {% endif %}
+
                                                 </div>
                                             </td>
                                             <td>

@@ -117,6 +117,12 @@ urlpatterns = [
         name='eliminar_cliente'
     ),
 
+    path(
+        'analisis-financiero/',
+        views.analisis_financiero,
+        name='analisis_financiero'
+    ),
+
     path('tipos-de-servicio/', views.catalogo_servicios, name='catalogo_servicios'),
     path('tipos-de-servicio/nuevo/', views.guardar_tipo_servicio, name='crear_tipo_servicio'),
     path('tipos-de-servicio/<int:tipo_id>/editar/', views.guardar_tipo_servicio, name='editar_tipo_servicio'),

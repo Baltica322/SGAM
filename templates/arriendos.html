@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="{% static 'maquinarias.css' %}">
     <link rel="stylesheet" href="{% static 'arriendos.css' %}">
     <link rel="stylesheet" href="{% static 'calendario_arriendo.css' %}">
+    <link rel="stylesheet" href="{% static 'kpi.css' %}">
 </head>
 <!-- MODAL ELIMINAR ARRIENDO -->
 <div id="modalEliminarArriendo" class="machine-modal-overlay" hidden>
@@ -179,26 +180,142 @@
                             ☷ Listado de arriendos
                         </a>
                     </div>
+                    <!-- INDICADORES KPI -->
+                    <section class="kpi-grid" aria-label="Indicadores de arriendos">
 
-                    <!-- INDICADORES -->
-                    <div class="maquinaria-stats">
+                        <!-- PROGRAMADOS -->
+                        <div class="kpi-card kpi-info">
 
-                        <div class="stat-chip stat-total">
-                            <span class="stat-dot"></span>
-                            {{ total_arriendos }} registrados
+                            <div class="kpi-header">
+                                <span class="kpi-label">Programados</span>
+
+                                <div class="kpi-icon">
+                                    <svg viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true">
+
+                                        <rect x="3" y="5" width="18" height="16" rx="2"/>
+                                        <path d="M16 3v4M8 3v4M3 10h18"/>
+                                        <path d="M8 15h2M14 15h2"/>
+
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <strong class="kpi-value">
+                                {{ programados }}
+                            </strong>
+
+                            <span class="kpi-description">
+                                Servicios pendientes de iniciar
+                            </span>
+
                         </div>
 
-                        <div class="stat-chip stat-available">
-                            <span class="stat-dot"></span>
-                            {{ programados }} programados
+
+                        <!-- EN CURSO -->
+                        <div class="kpi-card kpi-warning">
+
+                            <div class="kpi-header">
+                                <span class="kpi-label">En curso</span>
+
+                                <div class="kpi-icon">
+                                    <svg viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true">
+
+                                        <circle cx="12" cy="12" r="9"/>
+                                        <path d="M12 7v5l3 2"/>
+
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <strong class="kpi-value">
+                                {{ en_curso }}
+                            </strong>
+
+                            <span class="kpi-description">
+                                Servicios actualmente activos
+                            </span>
+
                         </div>
 
-                        <div class="stat-chip stat-inactive">
-                            <span class="stat-dot"></span>
-                            {{ finalizados }} finalizados
+
+                        <!-- FINALIZADOS -->
+                        <div class="kpi-card kpi-success">
+
+                            <div class="kpi-header">
+                                <span class="kpi-label">Finalizados</span>
+
+                                <div class="kpi-icon">
+                                    <svg viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true">
+
+                                        <circle cx="12" cy="12" r="9"/>
+                                        <path d="m8 12 3 3 5-6"/>
+
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <strong class="kpi-value">
+                                {{ finalizados }}
+                            </strong>
+
+                            <span class="kpi-description">
+                                Servicios completados
+                            </span>
+
                         </div>
 
-                    </div>
+
+                        <!-- CANCELADOS -->
+                        <div class="kpi-card kpi-gray">
+
+                            <div class="kpi-header">
+                                <span class="kpi-label">Cancelados</span>
+
+                                <div class="kpi-icon">
+                                    <svg viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="1.8"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        aria-hidden="true">
+
+                                        <circle cx="12" cy="12" r="9"/>
+                                        <path d="m9 9 6 6M15 9l-6 6"/>
+
+                                    </svg>
+                                </div>
+                            </div>
+
+                            <strong class="kpi-value">
+                                {{ cancelados }}
+                            </strong>
+
+                            <span class="kpi-description">
+                                Servicios anulados
+                            </span>
+
+                        </div>
+
+                    </section>
                     <!-- BUSCADOR Y FILTROS DE ARRIENDOS -->
                     <form method="GET"
                           action="{% url 'arriendos' %}"

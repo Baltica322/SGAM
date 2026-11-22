@@ -66,8 +66,14 @@
                     <span class="nav-icon">▤</span>
                     <span>Reportes financieros</span>
                 </a>
-            </div>
 
+                <a href="{% url 'analisis_financiero' %}"
+                    class="nav-item {% if request.resolver_match.url_name == 'analisis_financiero' %}active{% endif %}">
+                    <span class="nav-icon">▥</span>
+                    <span>Análisis financiero</span>
+                </a>
+
+            </div>
             <!-- 3. MANTENEDORES (ABAJO) -->
             <div class="nav-section">
                 <div class="nav-section-title">
@@ -107,21 +113,4 @@
 
         </nav>
     </div>
-
-    <!-- PIE -->
-    <div class="sidebar-footer">
-        <div class="footer-season">
-            TEMPORADA 2026 / 27
-        </div>
-
-        <div class="footer-location">
-            Fundo San Carlos · Chile
-        </div>
-
-        <div class="footer-status">
-            <span class="status-check">✓</span>
-            Sistema operativo
-        </div>
-    </div>
-
 </aside>

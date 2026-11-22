@@ -1,0 +1,541 @@
+/* ==========================================
+   SGAM - FICHA DE MAQUINARIA
+========================================== */
+
+.ficha-workspace {
+    --ficha-green: #2b6046;
+    --ficha-dark: #17382b;
+    --ficha-muted: #64786c;
+    --ficha-border: #dce5df;
+
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+
+    width: 100%;
+    min-width: 0;
+    padding-bottom: 35px;
+}
+
+.ficha-workspace *,
+.ficha-workspace *::before,
+.ficha-workspace *::after {
+    box-sizing: border-box;
+}
+
+
+/* ==========================================
+   NAVEGACIÓN
+========================================== */
+
+.ficha-back {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+
+    color: #64786c;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+
+    transition: color 0.2s;
+}
+
+.ficha-back:hover {
+    color: #2b6046;
+}
+
+
+/* ==========================================
+   BOTONES
+========================================== */
+
+.ficha-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.ficha-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 42px;
+    padding: 10px 18px;
+
+    border: 1px solid transparent;
+    border-radius: 8px;
+
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+
+    transition: all 0.2s ease;
+}
+
+.ficha-btn-primary {
+    background: #2b6046;
+    border-color: #2b6046;
+    color: #ffffff;
+}
+
+.ficha-btn-primary:hover {
+    background: #214b37;
+    border-color: #214b37;
+}
+
+.ficha-btn-secondary {
+    background: #ffffff;
+    border-color: #dce5df;
+    color: #425c4c;
+}
+
+.ficha-btn-secondary:hover {
+    background: #edf3ef;
+    border-color: #bdd0c2;
+}
+
+
+/* ==========================================
+   TARJETAS PRINCIPALES
+========================================== */
+
+.ficha-card {
+    min-width: 0;
+
+    background: #ffffff;
+    border: 1px solid var(--ficha-border);
+    border-radius: 12px;
+
+    overflow: hidden;
+}
+
+.ficha-card-header {
+    padding: 20px 24px;
+
+    border-bottom: 1px solid #e6eee8;
+}
+
+.ficha-eyebrow {
+    display: block;
+
+    color: #64786c;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+}
+
+.ficha-card-header h2 {
+    margin: 7px 0 5px;
+
+    color: #17382b;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.ficha-card-header p {
+    margin: 0;
+
+    color: #7b8e83;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+
+/* ==========================================
+   INFORMACIÓN GENERAL
+========================================== */
+
+.ficha-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 30px;
+
+    padding: 24px;
+}
+
+
+/* FOTOGRAFÍA */
+
+.ficha-photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 0;
+    min-height: 260px;
+
+    background: #f5f8f6;
+    border: 1px solid #e3ebe5;
+    border-radius: 10px;
+
+    overflow: hidden;
+}
+
+.ficha-photo img {
+    display: block;
+
+    width: 100%;
+    height: 290px;
+
+    object-fit: contain;
+}
+
+.ficha-photo-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+
+    padding: 24px;
+    text-align: center;
+}
+
+.ficha-photo-empty > span {
+    font-size: 38px;
+}
+
+.ficha-photo-empty strong {
+    color: #425c4c;
+    font-size: 14px;
+}
+
+.ficha-photo-empty small {
+    color: #7b8e83;
+    font-size: 12px;
+}
+
+
+/* IDENTIFICACIÓN */
+
+.ficha-identity {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+
+    min-width: 0;
+    gap: 12px;
+}
+
+.ficha-identity h2 {
+    margin: 0;
+
+    color: #17382b;
+    font-size: 25px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.ficha-identity > p {
+    margin: 0;
+
+    color: #64786c;
+    font-size: 14px;
+}
+
+
+/* ESTADOS */
+
+.ficha-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    margin: 5px 0;
+}
+
+.ficha-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    padding: 6px 11px;
+    border-radius: 7px;
+
+    background: #f1f5f9;
+    color: #64748b;
+
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ficha-badge::before {
+    content: "";
+
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+
+    background: currentColor;
+    border-radius: 50%;
+}
+
+.ficha-success,
+.estado-finalizado {
+    background: #e8f6ed;
+    color: #15803d;
+}
+
+.ficha-warning,
+.estado-en-curso {
+    background: #fff4e5;
+    color: #b45309;
+}
+
+.ficha-danger {
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+.estado-programado {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.estado-cancelado {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+
+/* PATENTE */
+
+.ficha-plate {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    width: 100%;
+    margin-top: 10px;
+    padding: 18px;
+
+    border: 1px solid #e3ebe5;
+    border-radius: 9px;
+    background: #f7faf8;
+}
+
+.ficha-plate span {
+    color: #64786c;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.ficha-plate strong {
+    color: #17382b;
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+
+/* ==========================================
+   TARIFAS Y MANTENCIONES
+========================================== */
+
+.ficha-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.ficha-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    min-width: 0;
+    padding: 20px;
+
+    background: #ffffff;
+    border: 1px solid #dce5df;
+    border-radius: 12px;
+
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.ficha-metric:hover {
+    border-color: #b9cec0;
+    box-shadow: 0 4px 12px rgba(23, 56, 43, 0.06);
+}
+
+.ficha-metric > span {
+    color: #64786c;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.ficha-metric strong {
+    color: #17382b;
+    font-size: clamp(16px, 1.5vw, 21px);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.ficha-metric .ficha-price {
+    color: #15803d;
+    font-size: clamp(20px, 2vw, 26px);
+    font-variant-numeric: tabular-nums;
+}
+
+.ficha-metric small {
+    color: #7b8e83;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+
+/* ==========================================
+   HISTORIAL DE ARRIENDOS
+========================================== */
+
+.ficha-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+
+    scrollbar-width: thin;
+    scrollbar-color: #b5c9bb #f3f6f4;
+}
+
+.ficha-table {
+    width: 100%;
+    min-width: 720px;
+
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.ficha-table th {
+    padding: 15px 20px;
+
+    background: #f5f8f6;
+    color: #64786c;
+
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+
+    border-bottom: 1px solid #e3ebe5;
+}
+
+.ficha-table td {
+    padding: 17px 20px;
+
+    border-bottom: 1px solid #edf1ed;
+
+    color: #425c4c;
+    font-size: 12px;
+    line-height: 1.5;
+
+    vertical-align: middle;
+}
+
+.ficha-table td strong {
+    color: #17382b;
+    font-weight: 600;
+}
+
+.ficha-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.ficha-table tbody tr:hover {
+    background: #f8fbf9;
+}
+
+
+/* TABLA VACÍA */
+
+.ficha-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+
+    padding: 35px 20px;
+
+    text-align: center;
+}
+
+.ficha-empty > span {
+    font-size: 32px;
+    color: #9caf9f;
+}
+
+.ficha-empty strong {
+    color: #425c4c;
+    font-size: 14px;
+}
+
+.ficha-empty p {
+    margin: 0;
+    color: #7b8e83;
+    font-size: 12px;
+}
+
+
+/* ==========================================
+   RESPONSIVE
+========================================== */
+
+@media (max-width: 1150px) {
+
+    .ficha-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 800px) {
+
+    .ficha-overview {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .ficha-photo img {
+        height: 250px;
+    }
+
+    .ficha-identity h2 {
+        font-size: 22px;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .ficha-overview,
+    .ficha-card-header {
+        padding: 18px;
+    }
+
+    .ficha-metrics {
+        gap: 10px;
+    }
+
+    .ficha-metric {
+        padding: 15px;
+    }
+
+    .ficha-actions {
+        width: 100%;
+    }
+
+    .ficha-btn {
+        flex: 1;
+    }
+
+    .ficha-table td,
+    .ficha-table th {
+        padding: 13px;
+    }
+}
+
+@media (max-width: 400px) {
+
+    .ficha-metrics {
+        grid-template-columns: 1fr;
+    }
+}

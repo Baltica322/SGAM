@@ -101,66 +101,6 @@
 }
 
 /* ==========================================
-   INDICADORES
-========================================== */
-
-.maquinaria-stats {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 9px;
-    margin-bottom: 27px;
-}
-
-.stat-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-
-    min-height: 29px;
-    padding: 7px 12px;
-
-    border-radius: 7px;
-    font-size: 11px;
-    font-weight: 650;
-    white-space: nowrap;
-}
-
-.stat-dot {
-    width: 7px;
-    height: 7px;
-    flex-shrink: 0;
-    border-radius: 50%;
-}
-
-.stat-total {
-    background: #edf0ed;
-    color: #58665c;
-}
-
-.stat-total .stat-dot {
-    background: #69796d;
-}
-
-.stat-available {
-    background: #e8f4e9;
-    color: #37844a;
-}
-
-.stat-available .stat-dot {
-    background: #378b49;
-}
-
-.stat-inactive {
-    background: #fff0e2;
-    color: #a56b2e;
-}
-
-.stat-inactive .stat-dot {
-    background: #c17c31;
-}
-
-/* ==========================================
    BUSCADOR Y FILTROS
 ========================================== */
 
@@ -688,14 +628,6 @@
         font-size: 24px;
     }
 
-    .maquinaria-stats {
-        gap: 7px;
-    }
-
-    .stat-chip {
-        font-size: 10px;
-        padding: 7px 10px;
-    }
 
     .inventory-notice {
         align-items: flex-start;
@@ -1006,4 +938,19 @@
     color: #b91c1c;
     font-size: 11px;
     font-weight: 700;
+}
+
+.availability-text.availability-available {
+    color: #15803d;
+    font-weight: 600;
+}
+
+.availability-text.availability-busy {
+    color: #d97706;
+    font-weight: 600;
+}
+
+.availability-text.availability-unavailable {
+    color: #dc2626;
+    font-weight: 600;
 }
