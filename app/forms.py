@@ -358,9 +358,9 @@ class CrearMaquinariaForm(forms.ModelForm):
         tarifa = self.cleaned_data['tarifa_hectarea']
 
         if tarifa <= 0:
-            raise forms.ValidationError(
-                'La tarifa debe ser mayor que cero.'
-            )
+            raise forms.ValidationError('La tarifa debe ser mayor que cero.')
+        if tarifa > 2147483647:
+            raise forms.ValidationError('La tarifa no puede superar 2147483647 pesos.')
 
         return tarifa
 
