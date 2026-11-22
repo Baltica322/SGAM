@@ -1,0 +1,474 @@
+[
+  {
+    "model": "auth.user",
+    "pk": 1000000,
+    "fields": {
+      "password": "!ccXdWWJwo37qG9Y21ZvDpQSnIJVZztPeHddE5N1Y",
+      "username": "sgam_demo_historial",
+      "is_active": false,
+      "date_joined": "2026-11-22T23:24:17.963Z"
+    }
+  },
+  {
+    "model": "app.estadomaquina",
+    "pk": 1,
+    "fields": {
+      "nombre_estado": "Operativa"
+    }
+  },
+  {
+    "model": "app.estadomaquina",
+    "pk": 2,
+    "fields": {
+      "nombre_estado": "En mantención"
+    }
+  },
+  {
+    "model": "app.estadoservicio",
+    "pk": 1,
+    "fields": {
+      "nombre_estado": "Programado"
+    }
+  },
+  {
+    "model": "app.estadoservicio",
+    "pk": 2,
+    "fields": {
+      "nombre_estado": "En curso"
+    }
+  },
+  {
+    "model": "app.estadoservicio",
+    "pk": 3,
+    "fields": {
+      "nombre_estado": "Finalizado"
+    }
+  },
+  {
+    "model": "app.estadoservicio",
+    "pk": 4,
+    "fields": {
+      "nombre_estado": "Cancelado"
+    }
+  },
+  {
+    "model": "app.estadopago",
+    "pk": 1,
+    "fields": {
+      "nombre_estado": "Pendiente"
+    }
+  },
+  {
+    "model": "app.estadopago",
+    "pk": 2,
+    "fields": {
+      "nombre_estado": "Pagado"
+    }
+  },
+  {
+    "model": "app.tipomaquinaria",
+    "pk": 1,
+    "fields": {
+      "nombre_tipo": "Tractor"
+    }
+  },
+  {
+    "model": "app.tipomaquinaria",
+    "pk": 2,
+    "fields": {
+      "nombre_tipo": "Sembradora"
+    }
+  },
+  {
+    "model": "app.tipomaquinaria",
+    "pk": 3,
+    "fields": {
+      "nombre_tipo": "Cosechadora"
+    }
+  },
+  {
+    "model": "app.tipomaquinaria",
+    "pk": 4,
+    "fields": {
+      "nombre_tipo": "Retroexcavadora"
+    }
+  },
+  {
+    "model": "app.tipomaquinaria",
+    "pk": 5,
+    "fields": {
+      "nombre_tipo": "Aplanadora"
+    }
+  },
+  {
+    "model": "app.tiposervicio",
+    "pk": 1,
+    "fields": {
+      "nombre": "Arado",
+      "unidad_cobro": "hectarea",
+      "activo": true,
+      "tipos_maquinaria": [
+        1
+      ]
+    }
+  },
+  {
+    "model": "app.tiposervicio",
+    "pk": 2,
+    "fields": {
+      "nombre": "Siembra",
+      "unidad_cobro": "hectarea",
+      "activo": true,
+      "tipos_maquinaria": [
+        2
+      ]
+    }
+  },
+  {
+    "model": "app.tiposervicio",
+    "pk": 3,
+    "fields": {
+      "nombre": "Cosecha",
+      "unidad_cobro": "hectarea",
+      "activo": true,
+      "tipos_maquinaria": [
+        3
+      ]
+    }
+  },
+  {
+    "model": "app.tiposervicio",
+    "pk": 4,
+    "fields": {
+      "nombre": "Limpieza de canales",
+      "unidad_cobro": "hora",
+      "activo": true,
+      "tipos_maquinaria": [
+        4
+      ]
+    }
+  },
+  {
+    "model": "app.clientepredio",
+    "pk": 1,
+    "fields": {
+      "nombre": "Cliente",
+      "apellido": "Demo 1",
+      "correo": "cliente1@example.invalid",
+      "telefono": "0000000001",
+      "direccion_predio": "Predio de demostracion 1"
+    }
+  },
+  {
+    "model": "app.clientepredio",
+    "pk": 2,
+    "fields": {
+      "nombre": "Cliente",
+      "apellido": "Demo 2",
+      "correo": "cliente2@example.invalid",
+      "telefono": "0000000002",
+      "direccion_predio": "Predio de demostracion 2"
+    }
+  },
+  {
+    "model": "app.clientepredio",
+    "pk": 3,
+    "fields": {
+      "nombre": "Cliente",
+      "apellido": "Demo 3",
+      "correo": "cliente3@example.invalid",
+      "telefono": "0000000003",
+      "direccion_predio": "Predio de demostracion 3"
+    }
+  },
+  {
+    "model": "app.clientepredio",
+    "pk": 4,
+    "fields": {
+      "nombre": "Cliente",
+      "apellido": "Demo 4",
+      "correo": "cliente4@example.invalid",
+      "telefono": "0000000004",
+      "direccion_predio": "Predio de demostracion 4"
+    }
+  },
+  {
+    "model": "app.clientepredio",
+    "pk": 5,
+    "fields": {
+      "nombre": "Cliente",
+      "apellido": "Demo 5",
+      "correo": "cliente5@example.invalid",
+      "telefono": "0000000005",
+      "direccion_predio": "Predio de demostracion 5"
+    }
+  },
+  {
+    "model": "app.clientepredio",
+    "pk": 6,
+    "fields": {
+      "nombre": "Cliente",
+      "apellido": "Demo 6",
+      "correo": "cliente6@example.invalid",
+      "telefono": "0000000006",
+      "direccion_predio": "Predio de demostracion 6"
+    }
+  },
+  {
+    "model": "app.maquinaria",
+    "pk": 1,
+    "fields": {
+      "nombre_equipo": "Equipo demo 1",
+      "patente": null,
+      "tarifa_hectarea": 35000,
+      "tarifa_hora": null,
+      "foto": "",
+      "maquina_activa": true,
+      "id_estadomaquina": 1,
+      "id_tipomaquina": 1
+    }
+  },
+  {
+    "model": "app.maquinaria",
+    "pk": 2,
+    "fields": {
+      "nombre_equipo": "Equipo demo 2",
+      "patente": null,
+      "tarifa_hectarea": 42000,
+      "tarifa_hora": null,
+      "foto": "",
+      "maquina_activa": true,
+      "id_estadomaquina": 1,
+      "id_tipomaquina": 2
+    }
+  },
+  {
+    "model": "app.maquinaria",
+    "pk": 3,
+    "fields": {
+      "nombre_equipo": "Equipo demo 3",
+      "patente": null,
+      "tarifa_hectarea": 75000,
+      "tarifa_hora": null,
+      "foto": "",
+      "maquina_activa": true,
+      "id_estadomaquina": 1,
+      "id_tipomaquina": 3
+    }
+  },
+  {
+    "model": "app.maquinaria",
+    "pk": 4,
+    "fields": {
+      "nombre_equipo": "Equipo demo 4",
+      "patente": null,
+      "tarifa_hectarea": 0,
+      "tarifa_hora": 28000,
+      "foto": "",
+      "maquina_activa": true,
+      "id_estadomaquina": 1,
+      "id_tipomaquina": 4
+    }
+  },
+  {
+    "model": "app.maquinaria",
+    "pk": 5,
+    "fields": {
+      "nombre_equipo": "Equipo demo 5",
+      "patente": null,
+      "tarifa_hectarea": 35000,
+      "tarifa_hora": null,
+      "foto": "",
+      "maquina_activa": true,
+      "id_estadomaquina": 2,
+      "id_tipomaquina": 1
+    }
+  },
+  {
+    "model": "app.servicio",
+    "pk": 1,
+    "fields": {
+      "tipo_servicio": 1,
+      "fecha_inicio": "2026-11-10T20:37:27.886Z",
+      "fecha_termino": "2026-11-11T00:37:27.886Z",
+      "h_trabajadas": "4.50",
+      "tarifa_aplicada": 35000,
+      "unidad_cobro": "hectarea",
+      "id_estadoServicio": 3,
+      "id_estadopago": 2,
+      "id_usuario": 1000000,
+      "id_clientepredio": 1,
+      "id_maquinaria": 1,
+      "fecha_pago": "2026-11-12T00:37:27.886Z",
+      "fecha_vencimiento_pago": "2026-11-18T00:37:27.886Z"
+    }
+  },
+  {
+    "model": "app.servicio",
+    "pk": 2,
+    "fields": {
+      "tipo_servicio": 2,
+      "fecha_inicio": "2026-11-14T20:37:27.886Z",
+      "fecha_termino": "2026-11-15T00:37:27.886Z",
+      "h_trabajadas": "6.00",
+      "tarifa_aplicada": 42000,
+      "unidad_cobro": "hectarea",
+      "id_estadoServicio": 3,
+      "id_estadopago": 1,
+      "id_usuario": 1000000,
+      "id_clientepredio": 2,
+      "id_maquinaria": 2,
+      "fecha_pago": null,
+      "fecha_vencimiento_pago": "2026-11-22T00:37:27.886Z"
+    }
+  },
+  {
+    "model": "app.servicio",
+    "pk": 3,
+    "fields": {
+      "tipo_servicio": 4,
+      "fecha_inicio": "2026-11-17T20:37:27.886Z",
+      "fecha_termino": "2026-11-18T00:07:27.886Z",
+      "h_trabajadas": "3.50",
+      "tarifa_aplicada": 28000,
+      "unidad_cobro": "hora",
+      "id_estadoServicio": 3,
+      "id_estadopago": 1,
+      "id_usuario": 1000000,
+      "id_clientepredio": 3,
+      "id_maquinaria": 4,
+      "fecha_pago": null,
+      "fecha_vencimiento_pago": "2026-11-25T00:07:27.886Z"
+    }
+  },
+  {
+    "model": "app.servicio",
+    "pk": 4,
+    "fields": {
+      "tipo_servicio": 3,
+      "fecha_inicio": "2026-11-22T20:37:27.886Z",
+      "fecha_termino": null,
+      "h_trabajadas": null,
+      "tarifa_aplicada": 75000,
+      "unidad_cobro": "hectarea",
+      "id_estadoServicio": 2,
+      "id_estadopago": 1,
+      "id_usuario": 1000000,
+      "id_clientepredio": 4,
+      "id_maquinaria": 3,
+      "fecha_pago": null,
+      "fecha_vencimiento_pago": null
+    }
+  },
+  {
+    "model": "app.servicio",
+    "pk": 5,
+    "fields": {
+      "tipo_servicio": 1,
+      "fecha_inicio": "2026-11-25T20:37:27.886Z",
+      "fecha_termino": null,
+      "h_trabajadas": null,
+      "tarifa_aplicada": 35000,
+      "unidad_cobro": "hectarea",
+      "id_estadoServicio": 1,
+      "id_estadopago": 1,
+      "id_usuario": 1000000,
+      "id_clientepredio": 5,
+      "id_maquinaria": 1,
+      "fecha_pago": null,
+      "fecha_vencimiento_pago": null
+    }
+  },
+  {
+    "model": "app.servicio",
+    "pk": 6,
+    "fields": {
+      "tipo_servicio": 2,
+      "fecha_inicio": "2026-11-20T20:37:27.886Z",
+      "fecha_termino": null,
+      "h_trabajadas": null,
+      "tarifa_aplicada": 42000,
+      "unidad_cobro": "hectarea",
+      "id_estadoServicio": 4,
+      "id_estadopago": 1,
+      "id_usuario": 1000000,
+      "id_clientepredio": 6,
+      "id_maquinaria": 2,
+      "fecha_pago": null,
+      "fecha_vencimiento_pago": null
+    }
+  },
+  {
+    "model": "app.servicio",
+    "pk": 7,
+    "fields": {
+      "tipo_servicio": 4,
+      "fecha_inicio": "2026-11-28T20:37:27.886Z",
+      "fecha_termino": null,
+      "h_trabajadas": "5.00",
+      "tarifa_aplicada": 28000,
+      "unidad_cobro": "hora",
+      "id_estadoServicio": 1,
+      "id_estadopago": 1,
+      "id_usuario": 1000000,
+      "id_clientepredio": 1,
+      "id_maquinaria": 4,
+      "fecha_pago": null,
+      "fecha_vencimiento_pago": null
+    }
+  },
+  {
+    "model": "app.servicio",
+    "pk": 8,
+    "fields": {
+      "tipo_servicio": 3,
+      "fecha_inicio": "2026-11-06T20:37:27.886Z",
+      "fecha_termino": "2026-11-07T00:37:27.886Z",
+      "h_trabajadas": "3.00",
+      "tarifa_aplicada": 75000,
+      "unidad_cobro": "hectarea",
+      "id_estadoServicio": 3,
+      "id_estadopago": 2,
+      "id_usuario": 1000000,
+      "id_clientepredio": 2,
+      "id_maquinaria": 3,
+      "fecha_pago": "2026-11-08T00:37:27.886Z",
+      "fecha_vencimiento_pago": "2026-11-14T00:37:27.886Z"
+    }
+  },
+  {
+    "model": "app.abono",
+    "pk": 1,
+    "fields": {
+      "servicio": 2,
+      "monto": "75000.00",
+      "registrado_en": "2026-11-22T22:37:27.888Z",
+      "registrado_por": 1000000,
+      "referencia": "8c2babe3-b173-5da5-9272-7cde1fcb4ed7"
+    }
+  },
+  {
+    "model": "app.mantencion",
+    "pk": 1,
+    "fields": {
+      "maquinaria": 1,
+      "fecha": "2026-11-02",
+      "descripcion": "Mantencion de demostracion 1",
+      "costo": "68000.00",
+      "proxima_fecha": "2027-01-01",
+      "registrada_por": 1000000
+    }
+  },
+  {
+    "model": "app.mantencion",
+    "pk": 2,
+    "fields": {
+      "maquinaria": 4,
+      "fecha": "2026-11-13",
+      "descripcion": "Mantencion de demostracion 2",
+      "costo": "95000.00",
+      "proxima_fecha": null,
+      "registrada_por": 1000000
+    }
+  }
+]
