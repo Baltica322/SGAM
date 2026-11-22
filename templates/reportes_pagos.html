@@ -22,7 +22,7 @@
 
     {% include 'sidebar.html' %}
 
-    <main class="main-content">
+    <main class="main-content{% if cobranza %} cobranza-main{% endif %}">
 
         <header class="top-header">
             <div class="breadcrumb">
@@ -151,7 +151,7 @@
                 </div>
 
                 <!-- TABLA -->
-                <div class="reportes-table-card">
+                <div class="reportes-table-card{% if cobranza %} cobranza-table-card{% endif %}">
 
                     <div class="reportes-table-heading">
                         <div>
@@ -165,37 +165,37 @@
 
                     <div class="reportes-table-scroll">
 
-                        <table class="reportes-table">
-                            <thead>
-                                <tr>
-                                    <th>CLIENTE</th>
-                                    <th>MAQUINARIA</th>
-                                    <th>FECHA INICIO</th>
-                                    <th>VENCIMIENTO</th>
-                                    <th>MONTO</th>
-                                    <th>RECIBIDO</th>
-                                    <th>SALDO</th>
-                                    <th>ESTADO</th>
-                                    {% if cobranza %}<th>PAGOS</th>{% endif %}
+                        <table class="reportes-table"{% if cobranza %} role="table" aria-label="Control de pagos"{% endif %}>
+                            <thead role="rowgroup">
+                                <tr role="row">
+                                    <th scope="col" role="columnheader">CLIENTE</th>
+                                    <th scope="col" role="columnheader">MAQUINARIA</th>
+                                    <th scope="col" role="columnheader">FECHA INICIO</th>
+                                    <th scope="col" role="columnheader">VENCIMIENTO</th>
+                                    <th scope="col" role="columnheader">MONTO</th>
+                                    <th scope="col" role="columnheader">RECIBIDO</th>
+                                    <th scope="col" role="columnheader">SALDO</th>
+                                    <th scope="col" role="columnheader">ESTADO</th>
+                                    {% if cobranza %}<th scope="col" role="columnheader">PAGOS</th>{% endif %}
                                 </tr>
                             </thead>
 
-                            <tbody>
+                            <tbody role="rowgroup">
 
                                 {% for registro in registros %}
 
-                                <tr>
-                                    <td>
+                                <tr role="row">
+                                    <td role="cell" data-label="Cliente">
                                         <strong>{{ registro.cliente }}</strong>
                                     </td>
 
-                                    <td>{{ registro.maquinaria }}<br><small>Por {{ registro.unidad|lower }}</small></td>
+                                    <td role="cell" data-label="Maquinaria">{{ registro.maquinaria }}<br><small>Por {{ registro.unidad|lower }}</small></td>
 
-                                    <td>
+                                    <td role="cell" data-label="Fecha inicio">
                                         {{ registro.fecha_inicio|date:"d/m/Y" }}
                                     </td>
 
-                                    <td>
+                                    <td role="cell" data-label="Vencimiento">
                                         {% if registro.fecha_vencimiento %}
                                             {{ registro.fecha_vencimiento|date:"d/m/Y" }}
                                         {% else %}
@@ -203,14 +203,14 @@
                                         {% endif %}
                                     </td>
 
-                                    <td class="reporte-monto">${{ registro.monto|floatformat:-2|intcomma }}</td>
-                                    <td>${{ registro.recibido|floatformat:-2|intcomma }}</td>
-                                    <td>${{ registro.saldo|floatformat:-2|intcomma }}</td>
-                                    <td>
+                                    <td role="cell" data-label="Monto" class="reporte-monto">${{ registro.monto|floatformat:-2|intcomma }}</td>
+                                    <td role="cell" data-label="Recibido">${{ registro.recibido|floatformat:-2|intcomma }}</td>
+                                    <td role="cell" data-label="Saldo">${{ registro.saldo|floatformat:-2|intcomma }}</td>
+                                    <td role="cell" data-label="Estado">
                                         <span class="pago-badge {{ registro.estado|lower }}">{{ registro.estado }}</span>
                                     </td>
                                     {% if cobranza %}
-                                    <td>
+                                    <td role="cell" data-label="Pagos">
                                         {% if registro.saldo > 0 or registro.abonos %}
                                         <details class="cobranza-detalle">
                                             <summary>{% if registro.saldo > 0 %}Registrar pago{% else %}Ver pagos{% endif %}</summary>
@@ -242,8 +242,8 @@
 
                                 {% empty %}
 
-                                <tr>
-                                    <td colspan="{% if cobranza %}9{% else %}8{% endif %}" class="reportes-empty">
+                                <tr role="row">
+                                    <td role="cell" colspan="{% if cobranza %}9{% else %}8{% endif %}" class="reportes-empty">
                                         No hay arriendos para estos filtros.
                                     </td>
                                 </tr>

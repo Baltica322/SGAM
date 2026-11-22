@@ -14,20 +14,21 @@
             {{ form.nombre }}
             {{ form.nombre.errors }}
         </div>
-        <div class="cliente-form-section">
-            <label>{{ form.activo }} Disponible al registrar arriendos</label>
+        <div class="tipo-servicio-disponibilidad">
+            <label class="tipo-servicio-opcion">{{ form.activo }} Disponible al registrar arriendos</label>
             {{ form.activo.errors }}
         </div>
-        <div class="cliente-form-field">
-            {{ form.unidad_cobro.label_tag }}
-            {{ form.unidad_cobro }}
-            {{ form.unidad_cobro.errors }}
-        </div>
-        <fieldset class="cliente-form-section">
+        <fieldset class="tipo-servicio-compatibilidad" aria-describedby="tipos-maquinaria-ayuda">
             <legend>{{ form.tipos_maquinaria.label }}</legend>
-            <p>{{ form.tipos_maquinaria.help_text }}</p>
+            <p id="tipos-maquinaria-ayuda">{{ form.tipos_maquinaria.help_text }}</p>
             {% if form.tipos_maquinaria.field.queryset.exists %}
-                {{ form.tipos_maquinaria }}
+                <div class="tipo-servicio-opciones">
+                    {% for opcion in form.tipos_maquinaria %}
+                        <label class="tipo-servicio-opcion">
+                            {{ opcion.tag }} <span>{{ opcion.choice_label }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
             {% else %}
                 <p>Primero registra los tipos de equipo en Tipos de maquinaria.</p>
                 <a href="{% url 'tipos_maquinaria' %}">Ver tipos de maquinaria</a>

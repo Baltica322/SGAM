@@ -239,10 +239,6 @@
    REGISTRO DE PAGOS Y ABONOS
 ========================================= */
 
-.cobranza-detalle {
-    min-width: 145px;
-}
-
 .cobranza-detalle summary {
     display: flex;
     align-items: center;
@@ -280,10 +276,6 @@
 
 .cobranza-detalle summary:hover {
     background: #dbeafe;
-}
-
-.cobranza-detalle[open] {
-    min-width: 240px;
 }
 
 /* FORMULARIO DE PAGO */
@@ -608,3 +600,73 @@
     }
 }
 
+/* Control de pagos */
+.cobranza-main {
+    min-width: 0;
+}
+
+.cobranza-main .workspace {
+    max-width: none;
+}
+
+.cobranza-table-card {
+    container: cobranza / inline-size;
+}
+
+.cobranza-table-card th,
+.cobranza-table-card td {
+    padding-inline: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.cobranza-table-card td[data-label="Pagos"] {
+    width: 176px;
+}
+
+@container cobranza (max-width: 880px) {
+    .cobranza-table-card .reportes-table,
+    .cobranza-table-card tbody {
+        display: block;
+    }
+
+    .cobranza-table-card thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .cobranza-table-card tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 16px;
+        padding: 16px;
+    }
+
+    .cobranza-table-card tbody tr + tr {
+        border-top: 1px solid #dce5df;
+    }
+
+    .cobranza-table-card td {
+        min-width: 0;
+        padding: 0;
+        border-top: 0;
+    }
+
+    .cobranza-table-card td[data-label]::before {
+        content: attr(data-label) / "";
+        display: block;
+        margin-bottom: 4px;
+        color: #64786c;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .cobranza-table-card td[data-label="Pagos"],
+    .cobranza-table-card .reportes-empty {
+        grid-column: 1 / -1;
+        width: auto;
+    }
+}

@@ -571,7 +571,21 @@
 
 .calendar-workspace .fc .fc-timegrid-event {
     border-radius: 7px;
-    padding: 4px;
+    padding: 2px 4px;
+}
+
+.calendar-time-event-title {
+    min-width: 0;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 14px;
+}
+
+.calendar-time-event-title span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* RESPONSIVE */

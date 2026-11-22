@@ -97,6 +97,24 @@ document.addEventListener('DOMContentLoaded', function () {
         height: 'auto',
         nowIndicator: true,
         displayEventTime: false,
+        eventMinHeight: 36,
+        eventContent: function (info) {
+            if (!info.view.type.startsWith('timeGrid') || info.event.allDay) return true;
+
+            const { maquinaria, cliente } = info.event.extendedProps;
+            const titulo = document.createElement('div');
+            titulo.className = 'calendar-time-event-title';
+
+            for (const texto of [maquinaria || info.event.title, cliente]) {
+                if (!texto) continue;
+
+                const linea = document.createElement('span');
+                linea.textContent = texto;
+                titulo.appendChild(linea);
+            }
+
+            return { domNodes: [titulo] };
+        },
         dayMaxEvents: 3,
         eventDisplay: 'block',
         fixedWeekCount: false,
@@ -122,6 +140,8 @@ document.addEventListener('DOMContentLoaded', function () {
         eventDidMount: function (info) {
 
             const estado = info.event.extendedProps.estado;
+            info.el.title = info.event.title;
+            info.el.setAttribute('aria-label', info.event.title);
 
             if (estado) {
                 info.el.dataset.estado = estado.trim().toLowerCase();
