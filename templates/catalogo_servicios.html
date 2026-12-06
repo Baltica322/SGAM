@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{% static 'inicio.css' %}">
     <link rel="stylesheet" href="{% static 'clientes.css' %}">
     <link rel="stylesheet" href="{% static 'kpi.css' %}">
+    <link rel="stylesheet" href="{% static 'form_tipo_servicio.css' %}">
 
     {% block extra_css %}{% endblock %}
 </head>
@@ -37,7 +38,7 @@
                     </div>
                     {% block accion %}
                         {% if perms.app.add_tiposervicio %}
-                            <a class="clientes-btn-primary" href="{% url 'crear_tipo_servicio' %}">Añadir tipo de servicio</a>
+                            <a class="clientes-btn-primary" href="{% url 'crear_tipo_servicio' %}">+ Añadir tipo de servicio</a>
                         {% endif %}
                     {% endblock %}
                 </div>

@@ -1,0 +1,228 @@
+
+/* ==========================================
+   SGAM - FORMULARIO TIPOS DE SERVICIO
+   ========================================== */
+
+.tipo-servicio-form-card {
+    max-width: 100%;
+}
+
+/* CAMPO NOMBRE */
+
+.tipo-servicio-form .cliente-form-field {
+    margin-bottom: 24px;
+}
+
+.tipo-servicio-form .cliente-form-field label {
+    display: block;
+    margin-bottom: 10px;
+    color: #344f3e;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.tipo-servicio-form .cliente-form-field input {
+    width: 100%;
+    min-height: 48px;
+    padding: 11px 14px;
+
+    background: #fbfcfb;
+    border: 1px solid #dce5df;
+    border-radius: 9px;
+
+    color: #293b30;
+    font-size: 13px;
+    font-family: inherit;
+
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.tipo-servicio-form .cliente-form-field input:focus {
+    background: #ffffff;
+    border-color: #32764e;
+    box-shadow: 0 0 0 3px rgba(50, 118, 78, 0.1);
+}
+
+/* DISPONIBILIDAD */
+
+.tipo-servicio-disponibilidad {
+    margin: 24px 0 30px;
+}
+
+.tipo-servicio-disponibilidad .tipo-servicio-opcion {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+
+    color: #40584a;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+/* CHECKBOXES */
+
+.tipo-servicio-form input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    flex-shrink: 0;
+
+    accent-color: #2b6046;
+    cursor: pointer;
+}
+
+/* COMPATIBILIDAD */
+
+.tipo-servicio-compatibilidad {
+    min-width: 0;
+    margin: 0 0 30px;
+    padding: 22px;
+
+    background: #f8fbf9;
+    border: 1px solid #dce8df;
+    border-radius: 12px;
+}
+
+.tipo-servicio-compatibilidad legend {
+    padding: 0 10px;
+    color: #244c37;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.tipo-servicio-ayuda {
+    margin: 0 0 18px;
+    color: #718477;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* LISTADO DE OPCIONES */
+
+.tipo-servicio-opciones {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.tipo-servicio-opciones .tipo-servicio-opcion {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+
+    min-width: 0;
+    padding: 13px 15px;
+
+    background: #ffffff;
+    border: 1px solid #dfe9e2;
+    border-radius: 9px;
+
+    color: #3a5242;
+    font-size: 13px;
+    cursor: pointer;
+
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.tipo-servicio-opciones .tipo-servicio-opcion:hover {
+    background: #edf6ef;
+    border-color: #a8cdb3;
+}
+
+/* MENSAJE SIN MAQUINARIAS */
+
+.tipo-servicio-vacio {
+    padding: 19px 20px;
+
+    background: #edf5ef;
+    border: 1px solid #d8e9dd;
+    border-radius: 10px;
+}
+
+.tipo-servicio-vacio p {
+    margin: 0 0 15px;
+    color: #536d5b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* ENLACE ESTILIZADO */
+
+.tipo-servicio-enlace {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 40px;
+    padding: 10px 16px;
+
+    background: #ffffff;
+    border: 1px solid #b9d6c2;
+    border-radius: 8px;
+
+    color: #2b6046;
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+
+    transition: all 0.2s ease;
+}
+
+.tipo-servicio-enlace:hover {
+    background: #dceee2;
+    border-color: #32764e;
+    color: #214c37;
+}
+
+/* ERRORES DEL FORMULARIO */
+
+.tipo-servicio-form .errorlist {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0;
+    color: #b83232;
+    font-size: 12px;
+}
+
+/* BOTONES */
+
+.tipo-servicio-form .cliente-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+
+    padding-top: 24px;
+    border-top: 1px solid #e9eee9;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 700px) {
+    .tipo-servicio-opciones {
+        grid-template-columns: 1fr;
+    }
+
+    .tipo-servicio-compatibilidad {
+        padding: 17px;
+    }
+}
+
+@media (max-width: 480px) {
+    .tipo-servicio-form .cliente-form-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .tipo-servicio-form .cliente-form-actions a,
+    .tipo-servicio-form .cliente-form-actions button {
+        width: 100%;
+        text-align: center;
+    }
+
+    .tipo-servicio-enlace {
+        width: 100%;
+    }
+}

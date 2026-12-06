@@ -1,44 +1,104 @@
-{% extends 'catalogo_servicios.html' %}
 
-{% block titulo %}{% if tipo %}Editar tipo de servicio{% else %}Nuevo tipo de servicio{% endif %}{% endblock %}
-{% block encabezado %}{% if tipo %}Editar tipo de servicio{% else %}Nuevo tipo de servicio{% endif %}{% endblock %}
+{% extends 'catalogo_servicios.html' %}
+{% load static %}
+
+{% block titulo %}
+    {% if tipo %}Editar tipo de servicio{% else %}Nuevo tipo de servicio{% endif %}
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'form_tipo_servicio.css' %}">
+{% endblock %}
+
+{% block encabezado %}
+    {% if tipo %}Editar tipo de servicio{% else %}Nuevo tipo de servicio{% endif %}
+{% endblock %}
+
 {% block descripcion %}{% endblock %}
 {% block accion %}{% endblock %}
+
 {% block contenido %}
-<div class="cliente-form-card">
-    <form method="post" class="cliente-form">
+<div class="cliente-form-card tipo-servicio-form-card">
+
+    <form method="post" class="cliente-form tipo-servicio-form">
         {% csrf_token %}
+
         {{ form.non_field_errors }}
+
+        <!-- NOMBRE -->
         <div class="cliente-form-field">
             {{ form.nombre.label_tag }}
             {{ form.nombre }}
             {{ form.nombre.errors }}
         </div>
+
+        <!-- DISPONIBILIDAD -->
         <div class="tipo-servicio-disponibilidad">
-            <label class="tipo-servicio-opcion">{{ form.activo }} Disponible al registrar arriendos</label>
+            <label class="tipo-servicio-opcion">
+                {{ form.activo }}
+                <span>Disponible al registrar arriendos</span>
+            </label>
             {{ form.activo.errors }}
         </div>
-        <fieldset class="tipo-servicio-compatibilidad" aria-describedby="tipos-maquinaria-ayuda">
+
+        <!-- COMPATIBILIDAD DE MAQUINARIA -->
+        <fieldset
+            class="tipo-servicio-compatibilidad"
+            aria-describedby="tipos-maquinaria-ayuda">
+
             <legend>{{ form.tipos_maquinaria.label }}</legend>
-            <p id="tipos-maquinaria-ayuda">{{ form.tipos_maquinaria.help_text }}</p>
+
+            <p id="tipos-maquinaria-ayuda" class="tipo-servicio-ayuda">
+                {{ form.tipos_maquinaria.help_text }}
+            </p>
+
             {% if form.tipos_maquinaria.field.queryset.exists %}
+
                 <div class="tipo-servicio-opciones">
+
                     {% for opcion in form.tipos_maquinaria %}
                         <label class="tipo-servicio-opcion">
-                            {{ opcion.tag }} <span>{{ opcion.choice_label }}</span>
+                            {{ opcion.tag }}
+                            <span>{{ opcion.choice_label }}</span>
                         </label>
                     {% endfor %}
+
                 </div>
+
             {% else %}
-                <p>Primero registra los tipos de equipo en Tipos de maquinaria.</p>
-                <a href="{% url 'tipos_maquinaria' %}">Ver tipos de maquinaria</a>
+
+                <div class="tipo-servicio-vacio">
+                    <p>
+                        Primero registra los tipos de equipo
+                        en Tipos de maquinaria.
+                    </p>
+
+                    <a
+                        class="tipo-servicio-enlace"
+                        href="{% url 'tipos_maquinaria' %}">
+                        Ver tipos de maquinaria
+                    </a>
+                </div>
+
             {% endif %}
+
             {{ form.tipos_maquinaria.errors }}
+
         </fieldset>
+
+        <!-- ACCIONES -->
         <div class="cliente-form-actions">
-            <a class="clientes-btn-clear" href="{% url 'catalogo_servicios' %}">Cancelar</a>
-            <button type="submit" class="clientes-btn-primary">Guardar</button>
+            <a
+                class="clientes-btn-clear"
+                href="{% url 'catalogo_servicios' %}">
+                Cancelar
+            </a>
+
+            <button type="submit" class="clientes-btn-primary">
+                Guardar
+            </button>
         </div>
+
     </form>
 </div>
 {% endblock %}

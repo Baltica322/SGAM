@@ -11,7 +11,7 @@
 
     <link rel="stylesheet" href="{% static 'inicio.css' %}">
     <link rel="stylesheet" href="{% static 'maquinarias.css' %}">
-    <link rel="stylesheet" href="{% static 'arriendos.css' %}">
+    <link rel="stylesheet" href="{% static 'arriendo.css' %}">
     <link rel="stylesheet" href="{% static 'calendario_arriendo.css' %}">
     <link rel="stylesheet" href="{% static 'kpi.css' %}">
 </head>
@@ -334,7 +334,6 @@
 
                         <div class="arriendos-filter-select">
                             <select name="estado" aria-label="Filtrar por estado">
-
                                 <option value="">Todos los estados</option>
 
                                 {% for estado in estados %}
@@ -347,7 +346,6 @@
                             </select>
                         </div>
                         <div class="filter-group">
-                            <label for="filtro-tipo-servicio">Tipo de servicio</label>
                             <select name="tipo_servicio" id="filtro-tipo-servicio">
                                 <option value="">Todos los tipos</option>
                                 <option value="sin-clasificar" {% if tipo_servicio_seleccionado == 'sin-clasificar' %}selected{% endif %}>Sin clasificar</option>
