@@ -108,7 +108,23 @@ if os.getenv('USE_SQLITE', 'False').lower() == 'true':
         }
     }
 else:
-    db_host = os.getenv('DB_HOST', 'localhost')
+    db_host = os.getenv('DB_HOST', 'localhost').strip()
+    db_options = {
+        'charset': 'utf8mb4',
+    }
+    db_ssl_env = os.getenv('DB_SSL', '').strip().lower()
+    db_ssl_ca = os.getenv('DB_SSL_CA', '').strip()
+    use_db_ssl = db_ssl_env == 'true' or (
+        db_ssl_env != 'false' and (bool(db_ssl_ca) or 'tidbcloud.com' in db_host)
+    )
+    if use_db_ssl:
+        ssl_config = {}
+        if db_ssl_ca:
+            ssl_config['ca'] = db_ssl_ca
+        elif os.path.exists('/etc/ssl/certs/ca-certificates.crt'):
+            ssl_config['ca'] = '/etc/ssl/certs/ca-certificates.crt'
+        db_options['ssl'] = ssl_config
+
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.mysql',
@@ -117,9 +133,7 @@ else:
             'PASSWORD': os.environ['DB_PASSWORD'],
             'HOST': db_host,
             'PORT': '' if db_host.startswith('/') else os.getenv('DB_PORT', '3306'),
-            'OPTIONS': {
-                'charset': 'utf8mb4',
-            },
+            'OPTIONS': db_options,
         }
     }
 
