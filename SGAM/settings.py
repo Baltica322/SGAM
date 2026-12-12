@@ -125,9 +125,14 @@ else:
             ssl_config['ca'] = '/etc/ssl/certs/ca-certificates.crt'
         db_options['ssl'] = ssl_config
 
+    db_engine = os.getenv(
+        'DB_ENGINE',
+        'SGAM.db_backends.tidb' if 'tidbcloud.com' in db_host else 'django.db.backends.mysql',
+    ).strip()
+
     DATABASES = {
         'default': {
-            'ENGINE': 'django.db.backends.mysql',
+            'ENGINE': db_engine,
             'NAME': os.getenv('DB_NAME', 'bdd_fundosancarlos'),
             'USER': os.getenv('DB_USER', 'root'),
             'PASSWORD': os.environ['DB_PASSWORD'],
