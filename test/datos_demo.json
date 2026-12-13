@@ -4,7 +4,7 @@
     "pk": 1000000,
     "fields": {
       "password": "!ccXdWWJwo37qG9Y21ZvDpQSnIJVZztPeHddE5N1Y",
-      "username": "sgam_demo_historial",
+      "username": "encargado_fundo",
       "is_active": false,
       "date_joined": "2026-11-22T23:24:17.963Z"
     }
@@ -152,74 +152,74 @@
     "model": "app.clientepredio",
     "pk": 1,
     "fields": {
-      "nombre": "Cliente",
-      "apellido": "Demo 1",
-      "correo": "cliente1@example.invalid",
-      "telefono": "0000000001",
-      "direccion_predio": "Predio de demostracion 1"
+      "nombre": "Carlos",
+      "apellido": "Muñoz",
+      "correo": "cmunoz@agrovalle.cl",
+      "telefono": "+56984123015",
+      "direccion_predio": "Parcela 14, Camino a San Carlos"
     }
   },
   {
     "model": "app.clientepredio",
     "pk": 2,
     "fields": {
-      "nombre": "Cliente",
-      "apellido": "Demo 2",
-      "correo": "cliente2@example.invalid",
-      "telefono": "0000000002",
-      "direccion_predio": "Predio de demostracion 2"
+      "nombre": "Patricia",
+      "apellido": "Rojas",
+      "correo": "patricia.rojas@prediosur.cl",
+      "telefono": "+56973254108",
+      "direccion_predio": "Fundo El Roble, Sector Norte"
     }
   },
   {
     "model": "app.clientepredio",
     "pk": 3,
     "fields": {
-      "nombre": "Cliente",
-      "apellido": "Demo 3",
-      "correo": "cliente3@example.invalid",
-      "telefono": "0000000003",
-      "direccion_predio": "Predio de demostracion 3"
+      "nombre": "Jorge",
+      "apellido": "Valenzuela",
+      "correo": "jvalenzuela@campoalto.cl",
+      "telefono": "+56991562840",
+      "direccion_predio": "Hijuela 3, Camino Los Boldos"
     }
   },
   {
     "model": "app.clientepredio",
     "pk": 4,
     "fields": {
-      "nombre": "Cliente",
-      "apellido": "Demo 4",
-      "correo": "cliente4@example.invalid",
-      "telefono": "0000000004",
-      "direccion_predio": "Predio de demostracion 4"
+      "nombre": "María José",
+      "apellido": "Contreras",
+      "correo": "mj.contreras@agricolacentral.cl",
+      "telefono": "+56962481935",
+      "direccion_predio": "Predio Santa Elena, Km 8"
     }
   },
   {
     "model": "app.clientepredio",
     "pk": 5,
     "fields": {
-      "nombre": "Cliente",
-      "apellido": "Demo 5",
-      "correo": "cliente5@example.invalid",
-      "telefono": "0000000005",
-      "direccion_predio": "Predio de demostracion 5"
+      "nombre": "Luis Alberto",
+      "apellido": "Sepúlveda",
+      "correo": "lsepulveda@fincasur.cl",
+      "telefono": "+56988340712",
+      "direccion_predio": "Parcela 7, Sector Las Lomas"
     }
   },
   {
     "model": "app.clientepredio",
     "pk": 6,
     "fields": {
-      "nombre": "Cliente",
-      "apellido": "Demo 6",
-      "correo": "cliente6@example.invalid",
-      "telefono": "0000000006",
-      "direccion_predio": "Predio de demostracion 6"
+      "nombre": "Claudia",
+      "apellido": "Fuentes",
+      "correo": "cfuentes@valleverde.cl",
+      "telefono": "+56975619204",
+      "direccion_predio": "Fundo La Esperanza, Camino Viejo"
     }
   },
   {
     "model": "app.maquinaria",
     "pk": 1,
     "fields": {
-      "nombre_equipo": "Equipo demo 1",
-      "patente": null,
+      "nombre_equipo": "Tractor John Deere 5075E",
+      "patente": "KJPL48",
       "tarifa_hectarea": 35000,
       "tarifa_hora": null,
       "foto": "",
@@ -232,7 +232,7 @@
     "model": "app.maquinaria",
     "pk": 2,
     "fields": {
-      "nombre_equipo": "Equipo demo 2",
+      "nombre_equipo": "Sembradora Baldan SPD 2200",
       "patente": null,
       "tarifa_hectarea": 42000,
       "tarifa_hora": null,
@@ -246,8 +246,8 @@
     "model": "app.maquinaria",
     "pk": 3,
     "fields": {
-      "nombre_equipo": "Equipo demo 3",
-      "patente": null,
+      "nombre_equipo": "Cosechadora New Holland TC5.90",
+      "patente": "LWRT62",
       "tarifa_hectarea": 75000,
       "tarifa_hora": null,
       "foto": "",
@@ -260,8 +260,8 @@
     "model": "app.maquinaria",
     "pk": 4,
     "fields": {
-      "nombre_equipo": "Equipo demo 4",
-      "patente": null,
+      "nombre_equipo": "Retroexcavadora JCB 3CX",
+      "patente": "MNBV35",
       "tarifa_hectarea": 0,
       "tarifa_hora": 28000,
       "foto": "",
@@ -274,8 +274,8 @@
     "model": "app.maquinaria",
     "pk": 5,
     "fields": {
-      "nombre_equipo": "Equipo demo 5",
-      "patente": null,
+      "nombre_equipo": "Tractor Massey Ferguson 290",
+      "patente": "HGDF19",
       "tarifa_hectarea": 35000,
       "tarifa_hora": null,
       "foto": "",
@@ -453,7 +453,7 @@
     "fields": {
       "maquinaria": 1,
       "fecha": "2026-11-02",
-      "descripcion": "Mantencion de demostracion 1",
+      "descripcion": "Cambio de aceite, filtro de motor y revisión del sistema hidráulico",
       "costo": "68000.00",
       "proxima_fecha": "2027-01-01",
       "registrada_por": 1000000
@@ -465,7 +465,7 @@
     "fields": {
       "maquinaria": 4,
       "fecha": "2026-11-13",
-      "descripcion": "Mantencion de demostracion 2",
+      "descripcion": "Revisión de mangueras hidráulicas, cambio de sellos y engrase general",
       "costo": "95000.00",
       "proxima_fecha": null,
       "registrada_por": 1000000

@@ -4,6 +4,91 @@ import sys
 import django
 
 
+HISTORICAL_USERS = ('encargado_fundo', 'sgam_demo_historial')
+
+CLIENTES_NATURALES = {
+    'Demo 1': {
+        'nombre': 'Carlos',
+        'apellido': 'Muñoz',
+        'correo': 'cmunoz@agrovalle.cl',
+        'telefono': '+56984123015',
+        'direccion_predio': 'Parcela 14, Camino a San Carlos',
+    },
+    'Demo 2': {
+        'nombre': 'Patricia',
+        'apellido': 'Rojas',
+        'correo': 'patricia.rojas@prediosur.cl',
+        'telefono': '+56973254108',
+        'direccion_predio': 'Fundo El Roble, Sector Norte',
+    },
+    'Demo 3': {
+        'nombre': 'Jorge',
+        'apellido': 'Valenzuela',
+        'correo': 'jvalenzuela@campoalto.cl',
+        'telefono': '+56991562840',
+        'direccion_predio': 'Hijuela 3, Camino Los Boldos',
+    },
+    'Demo 4': {
+        'nombre': 'María José',
+        'apellido': 'Contreras',
+        'correo': 'mj.contreras@agricolacentral.cl',
+        'telefono': '+56962481935',
+        'direccion_predio': 'Predio Santa Elena, Km 8',
+    },
+    'Demo 5': {
+        'nombre': 'Luis Alberto',
+        'apellido': 'Sepúlveda',
+        'correo': 'lsepulveda@fincasur.cl',
+        'telefono': '+56988340712',
+        'direccion_predio': 'Parcela 7, Sector Las Lomas',
+    },
+    'Demo 6': {
+        'nombre': 'Claudia',
+        'apellido': 'Fuentes',
+        'correo': 'cfuentes@valleverde.cl',
+        'telefono': '+56975619204',
+        'direccion_predio': 'Fundo La Esperanza, Camino Viejo',
+    },
+}
+
+MAQUINARIA_NATURAL = {
+    'Equipo demo 1': ('Tractor John Deere 5075E', 'KJPL48'),
+    'Equipo demo 2': ('Sembradora Baldan SPD 2200', None),
+    'Equipo demo 3': ('Cosechadora New Holland TC5.90', 'LWRT62'),
+    'Equipo demo 4': ('Retroexcavadora JCB 3CX', 'MNBV35'),
+    'Equipo demo 5': ('Tractor Massey Ferguson 290', 'HGDF19'),
+}
+
+MANTENCIONES_NATURALES = {
+    'Mantencion de demostracion 1': 'Cambio de aceite, filtro de motor y revisión del sistema hidráulico',
+    'Mantencion de demostracion 2': 'Revisión de mangueras hidráulicas, cambio de sellos y engrase general',
+}
+
+
+def normalizar_datos_iniciales(user_model) -> None:
+    from app.models import ClientePredio, Mantencion, Maquinaria
+
+    if not user_model.objects.filter(username='encargado_fundo').exists():
+        user_model.objects.filter(username='sgam_demo_historial').update(
+            username='encargado_fundo'
+        )
+
+    for apellido_demo, datos in CLIENTES_NATURALES.items():
+        ClientePredio.objects.filter(
+            nombre='Cliente',
+            apellido=apellido_demo,
+        ).update(**datos)
+
+    for nombre_demo, (nombre_real, patente) in MAQUINARIA_NATURAL.items():
+        campos = {'nombre_equipo': nombre_real}
+        if patente:
+            campos['patente'] = patente
+        Maquinaria.objects.filter(nombre_equipo=nombre_demo).update(**campos)
+
+    for desc_demo, desc_real in MANTENCIONES_NATURALES.items():
+        Mantencion.objects.filter(descripcion=desc_demo).update(descripcion=desc_real)
+
+
 def main() -> None:
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'SGAM.settings')
     django.setup()
@@ -14,8 +99,10 @@ def main() -> None:
     call_command('migrate', interactive=False)
 
     user_model = get_user_model()
-    if not user_model.objects.filter(username='sgam_demo_historial').exists():
+    if not user_model.objects.filter(username__in=HISTORICAL_USERS).exists():
         call_command('loaddata', 'test/datos_demo.json')
+
+    normalizar_datos_iniciales(user_model)
 
     demo_user = os.getenv('DEMO_USERNAME', '').strip()
     demo_pass = os.getenv('DEMO_PASSWORD', '')
