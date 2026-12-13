@@ -897,6 +897,17 @@ def clientes(request):
             Q(direccion_predio__icontains=busqueda)
         )
 
+    arriendos_activos_subquery = Servicio.objects.filter(
+        id_clientepredio=OuterRef('pk')
+    ).filter(
+        Q(id_estadoServicio__nombre_estado__iexact='Programado') |
+        Q(id_estadoServicio__nombre_estado__iexact='En curso')
+    )
+
+    lista_clientes = lista_clientes.annotate(
+        tiene_arriendo_activo=Exists(arriendos_activos_subquery)
+    )
+
     clientes_con_arriendos = ClientePredio.objects.filter(Exists(
         Servicio.objects.filter(id_clientepredio=OuterRef('pk')).exclude(
             id_estadoServicio__nombre_estado__iexact='Cancelado'
@@ -995,6 +1006,21 @@ def eliminar_cliente(request, cliente_id):
         ClientePredio,
         pk=cliente_id
     )
+
+    if cliente.activo:
+        activos = Servicio.objects.filter(
+            id_clientepredio=cliente
+        ).filter(
+            Q(id_estadoServicio__nombre_estado__iexact='Programado') |
+            Q(id_estadoServicio__nombre_estado__iexact='En curso')
+        ).count()
+
+        if activos:
+            messages.error(
+                request,
+                f'No se puede deshabilitar a {cliente.nombre} {cliente.apellido} porque tiene {activos} arriendo(s) programado(s) o en curso.'
+            )
+            return redirect('clientes')
 
     cliente.activo = not cliente.activo
     cliente.save(update_fields=['activo'])

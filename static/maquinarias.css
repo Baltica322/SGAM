@@ -8,7 +8,7 @@
 
 .maquinaria-workspace {
     width: 100%;
-    max-width: 1250px;
+    max-width: none;
     margin: 0 auto;
     padding-bottom: 45px;
     color: #293b30;

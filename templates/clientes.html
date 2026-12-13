@@ -9,7 +9,7 @@
     <title>Clientes y predios | SGAM</title>
 
     <link rel="stylesheet" href="{% static 'inicio.css' %}">
-    <link rel="stylesheet" href="{% static 'clientes.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'clientes.css' %}?v=3">
 </head>
 
 <body>
@@ -165,13 +165,22 @@
                                                 Editar
                                             </a>
                                             {% if cliente.activo %}
-                                            <button type="button"
-                                                    class="cliente-btn-delete"
-                                                    data-delete-url="{% url 'eliminar_cliente' cliente.pk %}"
-                                                    data-cliente="{{ cliente.nombre }} {{ cliente.apellido }}"
-                                                    onclick="abrirModalEliminar(this)">
-                                                Deshabilitar
-                                            </button>
+                                                {% if cliente.tiene_arriendo_activo %}
+                                                <button type="button"
+                                                        class="cliente-btn-delete cliente-btn-blocked"
+                                                        disabled
+                                                        title="Tiene arriendos programados o en curso">
+                                                    Con arriendo activo
+                                                </button>
+                                                {% else %}
+                                                <button type="button"
+                                                        class="cliente-btn-delete"
+                                                        data-delete-url="{% url 'eliminar_cliente' cliente.pk %}"
+                                                        data-cliente="{{ cliente.nombre }} {{ cliente.apellido }}"
+                                                        onclick="abrirModalEliminar(this)">
+                                                    Deshabilitar
+                                                </button>
+                                                {% endif %}
                                             {% else %}
                                             <form method="POST" action="{% url 'eliminar_cliente' cliente.pk %}">
                                                 {% csrf_token %}

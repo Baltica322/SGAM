@@ -413,6 +413,14 @@ a.clientes-btn-primary:hover {
     background: #fee2e2;
     border-color: #fca5a5;
 }
+
+.cliente-btn-blocked,
+.cliente-btn-blocked:hover {
+    color: #64748b;
+    background: #f1f5f9;
+    border-color: #e2e8f0;
+    cursor: not-allowed;
+}
 /* RESPONSIVE */
 
 @media (max-width: 768px) {
