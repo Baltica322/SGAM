@@ -564,14 +564,28 @@
 
 /* VISTA SEMANAL Y DIARIA */
 
+.calendar-workspace .fc .fc-timegrid-slot {
+    height: 32px;
+}
+
 .calendar-workspace .fc .fc-timegrid-slot-label {
     font-size: 11px;
     color: #64786c;
 }
 
+.calendar-workspace .fc .fc-timegrid-now-indicator-line {
+    z-index: 1;
+    opacity: 0.7;
+    pointer-events: none;
+}
+
+.calendar-workspace .fc .fc-timegrid-event-harness {
+    z-index: 2;
+}
+
 .calendar-workspace .fc .fc-timegrid-event {
     border-radius: 7px;
-    padding: 2px 4px;
+    padding: 2px 6px;
 }
 
 .calendar-time-event-title {

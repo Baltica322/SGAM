@@ -546,6 +546,12 @@
     background: #e8f2eb;
 }
 
+.reportes-workspace .paginacion-num.activa {
+    background: #2b6046;
+    border-color: #2b6046;
+    color: #ffffff;
+}
+
 
 /* =========================================
    RESPONSIVE

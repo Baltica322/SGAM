@@ -97,6 +97,7 @@ document.addEventListener('DOMContentLoaded', function () {
         height: 'auto',
         nowIndicator: true,
         allDaySlot: false,
+        slotDuration: '01:00:00',
         slotMinTime: '07:00:00',
         slotMaxTime: '21:00:00',
         displayEventTime: false,

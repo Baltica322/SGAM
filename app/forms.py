@@ -620,6 +620,7 @@ class FiltrosCobranzaForm(forms.Form):
         label='Registros por página',
         required=False,
         choices=[
+            ('10', '10 registros'),
             ('15', '15 registros'),
             ('25', '25 registros'),
             ('50', '50 registros'),

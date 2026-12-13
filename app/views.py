@@ -1528,10 +1528,13 @@ def reportes_pagos(request, cobranza=False):
 
     # PAGINACIÓN
 
-    por_pagina = (
-        int(filtros.cleaned_data.get('por_pagina') or 15)
-        if validos else 15
-    )
+    if cobranza:
+        por_pagina = 10
+    else:
+        por_pagina = (
+            int(filtros.cleaned_data.get('por_pagina') or 10)
+            if validos else 10
+        )
 
     pagina = Paginator(
         registros,
