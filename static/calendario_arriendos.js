@@ -92,10 +92,13 @@ document.addEventListener('DOMContentLoaded', function () {
     const calendario = new FullCalendar.Calendar(elemento, {
 
         locale: 'es',
-        initialView: 'timeGridWeek',
+        initialView: 'dayGridMonth',
         firstDay: 1,
         height: 'auto',
         nowIndicator: true,
+        allDaySlot: false,
+        slotMinTime: '07:00:00',
+        slotMaxTime: '21:00:00',
         displayEventTime: false,
         eventMinHeight: 36,
         eventContent: function (info) {

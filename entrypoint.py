@@ -64,9 +64,58 @@ MANTENCIONES_NATURALES = {
     'Mantencion de demostracion 2': 'Revisión de mangueras hidráulicas, cambio de sellos y engrase general',
 }
 
+SERVICIOS_FECHAS_NATURALES = {
+    1: {
+        'fecha_inicio': '2026-12-03T11:30:00Z',
+        'fecha_termino': '2026-12-03T16:00:00Z',
+        'fecha_pago': '2026-12-04T15:00:00Z',
+        'fecha_vencimiento_pago': '2026-12-10T20:00:00Z',
+    },
+    2: {
+        'fecha_inicio': '2026-12-07T12:00:00Z',
+        'fecha_termino': '2026-12-07T18:00:00Z',
+        'fecha_vencimiento_pago': '2026-12-15T20:00:00Z',
+    },
+    3: {
+        'fecha_inicio': '2026-12-09T11:30:00Z',
+        'fecha_termino': '2026-12-09T15:00:00Z',
+        'fecha_vencimiento_pago': '2026-12-17T20:00:00Z',
+    },
+    4: {
+        'fecha_inicio': '2026-12-11T12:00:00Z',
+        'fecha_termino': '2026-12-11T17:00:00Z',
+        'h_trabajadas': '5.00',
+        'id_estadoServicio_id': 3,
+        'fecha_vencimiento_pago': '2026-12-18T20:00:00Z',
+    },
+    5: {
+        'fecha_inicio': '2026-12-15T11:30:00Z',
+        'fecha_termino': '2026-12-15T16:30:00Z',
+        'h_trabajadas': '5.00',
+        'id_estadoServicio_id': 1,
+    },
+    6: {
+        'fecha_inicio': '2026-12-10T13:00:00Z',
+        'fecha_termino': '2026-12-10T17:00:00Z',
+        'id_estadoServicio_id': 4,
+    },
+    7: {
+        'fecha_inicio': '2026-12-17T12:00:00Z',
+        'fecha_termino': '2026-12-17T17:00:00Z',
+        'id_estadoServicio_id': 1,
+    },
+    8: {
+        'fecha_inicio': '2026-12-01T12:00:00Z',
+        'fecha_termino': '2026-12-01T16:00:00Z',
+        'fecha_pago': '2026-12-02T15:00:00Z',
+        'fecha_vencimiento_pago': '2026-12-08T20:00:00Z',
+    },
+}
+
 
 def normalizar_datos_iniciales(user_model) -> None:
-    from app.models import ClientePredio, Mantencion, Maquinaria
+    from django.utils.dateparse import parse_datetime
+    from app.models import ClientePredio, Mantencion, Maquinaria, Servicio
 
     if not user_model.objects.filter(username='encargado_fundo').exists():
         user_model.objects.filter(username='sgam_demo_historial').update(
@@ -87,6 +136,20 @@ def normalizar_datos_iniciales(user_model) -> None:
 
     for desc_demo, desc_real in MANTENCIONES_NATURALES.items():
         Mantencion.objects.filter(descripcion=desc_demo).update(descripcion=desc_real)
+
+    for servicio_id, campos_raw in SERVICIOS_FECHAS_NATURALES.items():
+        campos = {}
+        for clave, valor in campos_raw.items():
+            if clave.startswith('fecha_') and isinstance(valor, str):
+                campos[clave] = parse_datetime(valor)
+            else:
+                campos[clave] = valor
+        Servicio.objects.filter(
+            pk=servicio_id,
+            id_usuario__username='encargado_fundo',
+            fecha_inicio__year=2026,
+            fecha_inicio__month=11,
+        ).update(**campos)
 
 
 def main() -> None:

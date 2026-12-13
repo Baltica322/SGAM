@@ -366,10 +366,25 @@
 }
 
 .machine-details strong {
-    color: #33483a;
-    font-size: 12px;
+    color: #213c2c;
+    font-size: 13px;
     font-weight: 700;
     line-height: 1.4;
+}
+
+.machine-details strong a,
+.machine-details strong a:visited {
+    color: #213c2c;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+.machine-details strong a:hover,
+.machine-details strong a:focus-visible {
+    color: #1f6b47;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    outline: none;
 }
 
 .machine-details span {

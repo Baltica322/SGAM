@@ -289,8 +289,8 @@
     "pk": 1,
     "fields": {
       "tipo_servicio": 1,
-      "fecha_inicio": "2026-11-10T20:37:27.886Z",
-      "fecha_termino": "2026-11-11T00:37:27.886Z",
+      "fecha_inicio": "2026-12-03T11:30:00.000Z",
+      "fecha_termino": "2026-12-03T16:00:00.000Z",
       "h_trabajadas": "4.50",
       "tarifa_aplicada": 35000,
       "unidad_cobro": "hectarea",
@@ -299,8 +299,8 @@
       "id_usuario": 1000000,
       "id_clientepredio": 1,
       "id_maquinaria": 1,
-      "fecha_pago": "2026-11-12T00:37:27.886Z",
-      "fecha_vencimiento_pago": "2026-11-18T00:37:27.886Z"
+      "fecha_pago": "2026-12-04T15:00:00.000Z",
+      "fecha_vencimiento_pago": "2026-12-10T20:00:00.000Z"
     }
   },
   {
@@ -308,8 +308,8 @@
     "pk": 2,
     "fields": {
       "tipo_servicio": 2,
-      "fecha_inicio": "2026-11-14T20:37:27.886Z",
-      "fecha_termino": "2026-11-15T00:37:27.886Z",
+      "fecha_inicio": "2026-12-07T12:00:00.000Z",
+      "fecha_termino": "2026-12-07T18:00:00.000Z",
       "h_trabajadas": "6.00",
       "tarifa_aplicada": 42000,
       "unidad_cobro": "hectarea",
@@ -319,7 +319,7 @@
       "id_clientepredio": 2,
       "id_maquinaria": 2,
       "fecha_pago": null,
-      "fecha_vencimiento_pago": "2026-11-22T00:37:27.886Z"
+      "fecha_vencimiento_pago": "2026-12-15T20:00:00.000Z"
     }
   },
   {
@@ -327,8 +327,8 @@
     "pk": 3,
     "fields": {
       "tipo_servicio": 4,
-      "fecha_inicio": "2026-11-17T20:37:27.886Z",
-      "fecha_termino": "2026-11-18T00:07:27.886Z",
+      "fecha_inicio": "2026-12-09T11:30:00.000Z",
+      "fecha_termino": "2026-12-09T15:00:00.000Z",
       "h_trabajadas": "3.50",
       "tarifa_aplicada": 28000,
       "unidad_cobro": "hora",
@@ -338,7 +338,7 @@
       "id_clientepredio": 3,
       "id_maquinaria": 4,
       "fecha_pago": null,
-      "fecha_vencimiento_pago": "2026-11-25T00:07:27.886Z"
+      "fecha_vencimiento_pago": "2026-12-17T20:00:00.000Z"
     }
   },
   {
@@ -346,18 +346,18 @@
     "pk": 4,
     "fields": {
       "tipo_servicio": 3,
-      "fecha_inicio": "2026-11-22T20:37:27.886Z",
-      "fecha_termino": null,
-      "h_trabajadas": null,
+      "fecha_inicio": "2026-12-11T12:00:00.000Z",
+      "fecha_termino": "2026-12-11T17:00:00.000Z",
+      "h_trabajadas": "5.00",
       "tarifa_aplicada": 75000,
       "unidad_cobro": "hectarea",
-      "id_estadoServicio": 2,
+      "id_estadoServicio": 3,
       "id_estadopago": 1,
       "id_usuario": 1000000,
       "id_clientepredio": 4,
       "id_maquinaria": 3,
       "fecha_pago": null,
-      "fecha_vencimiento_pago": null
+      "fecha_vencimiento_pago": "2026-12-18T20:00:00.000Z"
     }
   },
   {
@@ -365,9 +365,9 @@
     "pk": 5,
     "fields": {
       "tipo_servicio": 1,
-      "fecha_inicio": "2026-11-25T20:37:27.886Z",
-      "fecha_termino": null,
-      "h_trabajadas": null,
+      "fecha_inicio": "2026-12-15T11:30:00.000Z",
+      "fecha_termino": "2026-12-15T16:30:00.000Z",
+      "h_trabajadas": "5.00",
       "tarifa_aplicada": 35000,
       "unidad_cobro": "hectarea",
       "id_estadoServicio": 1,
@@ -384,8 +384,8 @@
     "pk": 6,
     "fields": {
       "tipo_servicio": 2,
-      "fecha_inicio": "2026-11-20T20:37:27.886Z",
-      "fecha_termino": null,
+      "fecha_inicio": "2026-12-10T13:00:00.000Z",
+      "fecha_termino": "2026-12-10T17:00:00.000Z",
       "h_trabajadas": null,
       "tarifa_aplicada": 42000,
       "unidad_cobro": "hectarea",
@@ -403,8 +403,8 @@
     "pk": 7,
     "fields": {
       "tipo_servicio": 4,
-      "fecha_inicio": "2026-11-28T20:37:27.886Z",
-      "fecha_termino": null,
+      "fecha_inicio": "2026-12-17T12:00:00.000Z",
+      "fecha_termino": "2026-12-17T17:00:00.000Z",
       "h_trabajadas": "5.00",
       "tarifa_aplicada": 28000,
       "unidad_cobro": "hora",
@@ -422,8 +422,8 @@
     "pk": 8,
     "fields": {
       "tipo_servicio": 3,
-      "fecha_inicio": "2026-11-06T20:37:27.886Z",
-      "fecha_termino": "2026-11-07T00:37:27.886Z",
+      "fecha_inicio": "2026-12-01T12:00:00.000Z",
+      "fecha_termino": "2026-12-01T16:00:00.000Z",
       "h_trabajadas": "3.00",
       "tarifa_aplicada": 75000,
       "unidad_cobro": "hectarea",
@@ -432,8 +432,8 @@
       "id_usuario": 1000000,
       "id_clientepredio": 2,
       "id_maquinaria": 3,
-      "fecha_pago": "2026-11-08T00:37:27.886Z",
-      "fecha_vencimiento_pago": "2026-11-14T00:37:27.886Z"
+      "fecha_pago": "2026-12-02T15:00:00.000Z",
+      "fecha_vencimiento_pago": "2026-12-08T20:00:00.000Z"
     }
   },
   {
