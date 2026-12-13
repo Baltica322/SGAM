@@ -42,9 +42,22 @@ from .forms import (
 
 @login_required
 def inicio(request):
-    actualizar_estados_arriendos()
+    actualizados = actualizar_estados_arriendos()
+
+    print(f"Servicios actualizados automáticamente: {actualizados}")
 
     ahora = timezone.now()
+
+    pendientes = Servicio.objects.filter(
+        id_estadoServicio__nombre_estado__iexact='Programado',
+        fecha_inicio__lte=ahora
+    ).filter(
+        Q(fecha_termino__gt=ahora) |
+        Q(fecha_termino__isnull=True)
+    )
+
+    print("Hora actual:", ahora)
+    print("Servicios que cumplen las fechas:", pendientes.count())
     fecha_local = timezone.localdate(ahora)
     mes_actual = fecha_local.replace(day=1)
     mes_anterior = (mes_actual - timedelta(days=1)).replace(day=1)
@@ -558,6 +571,8 @@ def eventos_arriendos(request):
 def cambiar_estado_arriendo(request, arriendo_id):
 
     actualizar_estados_arriendos()
+
+    
 
     accion = request.POST.get('accion', '').strip()
 
