@@ -334,7 +334,8 @@ a.clientes-btn-primary:hover {
 }
 
 .cliente-btn-edit,
-.cliente-btn-delete {
+.cliente-btn-delete,
+.cliente-btn-enable {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -344,6 +345,47 @@ a.clientes-btn-primary:hover {
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
+}
+
+.cliente-btn-enable {
+    color: #166534;
+    background: #ecfdf3;
+    border: 1px solid #bbf7d0;
+}
+
+.cliente-btn-enable:hover {
+    color: #14532d;
+    background: #dcfce7;
+    border-color: #86efac;
+}
+
+.cliente-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cliente-status-activo {
+    background: #ecfdf3;
+    color: #166534;
+}
+
+.cliente-status-inactivo {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.clientes-table tbody tr.cliente-disabled {
+    background: #f8fafc;
+    color: #94a3b8;
+}
+
+.clientes-table tbody tr.cliente-disabled td strong {
+    color: #64748b;
 }
 
 /* BOTÓN EDITAR - AZUL */

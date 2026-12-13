@@ -321,7 +321,7 @@ def arriendos(request):
     elif tipo_servicio.isascii() and tipo_servicio.isdecimal() and len(tipo_servicio) <= 19:
         lista_arriendos = lista_arriendos.filter(tipo_servicio_id=int(tipo_servicio))
 
-    pagina = Paginator(lista_arriendos.order_by('-fecha_inicio', '-pk'), 15).get_page(request.GET.get('pagina'))
+    pagina = Paginator(lista_arriendos.order_by('-fecha_inicio', '-pk'), 10).get_page(request.GET.get('pagina'))
 
     # Estados disponibles para el filtro
     estados = EstadoServicio.objects.all().order_by('nombre_estado')
@@ -360,7 +360,7 @@ def editar_arriendo(request, arriendo_id):
             request,
             'No se puede editar un arriendo finalizado o cancelado.'
         )
-        return redirect('calendario_arriendos')
+        return redirect('arriendos')
 
     if request.method == 'POST':
         form = CrearArriendoForm(request.POST, instance=arriendo)
@@ -902,7 +902,7 @@ def clientes(request):
             id_estadoServicio__nombre_estado__iexact='Cancelado'
         )
     )).count()
-    pagina = Paginator(lista_clientes.order_by('nombre', 'apellido', 'pk'), 15).get_page(
+    pagina = Paginator(lista_clientes.order_by('-activo', 'nombre', 'apellido', 'pk'), 15).get_page(
         request.GET.get('pagina')
     )
 
@@ -996,31 +996,18 @@ def eliminar_cliente(request, cliente_id):
         pk=cliente_id
     )
 
-    # No eliminar clientes asociados a arriendos.
-    tiene_arriendos = Servicio.objects.filter(
-        id_clientepredio=cliente
-    ).exists()
+    cliente.activo = not cliente.activo
+    cliente.save(update_fields=['activo'])
 
-    if tiene_arriendos:
-        messages.error(
-            request,
-            'No se puede eliminar este cliente porque tiene arriendos registrados.'
-        )
-
-        return redirect('clientes')
-
-    try:
-        cliente.delete()
-
+    if cliente.activo:
         messages.success(
             request,
-            'El cliente se eliminó correctamente.'
+            f'El cliente {cliente.nombre} {cliente.apellido} fue habilitado nuevamente.'
         )
-
-    except RestrictedError:
-        messages.error(
+    else:
+        messages.success(
             request,
-            'No se puede eliminar el cliente porque está asociado a otros registros.'
+            f'El cliente {cliente.nombre} {cliente.apellido} fue deshabilitado. Su historial de arriendos se mantiene intacto.'
         )
 
     return redirect('clientes')

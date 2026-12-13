@@ -320,6 +320,28 @@
     border-bottom: 1px solid #e9eee9;
 }
 
+.arriendos-table th,
+.arriendos-table td {
+    padding: 13px 11px;
+}
+
+.arriendos-table .machine-identity {
+    min-width: 150px;
+    gap: 8px;
+}
+
+.arriendo-date-cell {
+    white-space: nowrap;
+    font-size: 11px;
+}
+
+.arriendo-action-closed {
+    color: #7b8c80;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
 .inventory-table tbody tr:last-child td {
     border-bottom: none;
 }

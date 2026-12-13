@@ -107,9 +107,13 @@ class CrearArriendoForm(forms.ModelForm):
             'Selecciona una maquinaria habilitada y compatible con el servicio.'
         )
 
-        self.fields['id_clientepredio'].queryset = (
-            ClientePredio.objects.all()
-            .order_by('nombre', 'apellido')
+        clientes_qs = ClientePredio.objects.filter(activo=True)
+        if self.instance and self.instance.pk and self.instance.id_clientepredio_id:
+            clientes_qs = ClientePredio.objects.filter(
+                Q(activo=True) | Q(pk=self.instance.id_clientepredio_id)
+            )
+        self.fields['id_clientepredio'].queryset = clientes_qs.order_by(
+            'nombre', 'apellido'
         )
 
         self.fields['fecha_inicio'].input_formats = [

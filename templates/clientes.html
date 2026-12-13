@@ -9,7 +9,7 @@
     <title>Clientes y predios | SGAM</title>
 
     <link rel="stylesheet" href="{% static 'inicio.css' %}">
-    <link rel="stylesheet" href="{% static 'clientes.css' %}">
+    <link rel="stylesheet" href="{% static 'clientes.css' %}?v=2">
 </head>
 
 <body>
@@ -129,13 +129,14 @@
                                     <th>TELÉFONO</th>
                                     <th>CORREO</th>
                                     <th>DIRECCIÓN DEL PREDIO</th>
+                                    <th>ESTADO</th>
                                     <th>ACCIONES</th>
                                 </tr>
                             </thead>
 
                             <tbody>
                                 {% for cliente in clientes %}
-                                <tr>
+                                <tr class="{% if not cliente.activo %}cliente-disabled{% endif %}">
                                     <td>
                                         <strong>
                                             {{ cliente.nombre }}
@@ -147,28 +148,45 @@
 
                                     <td>{{ cliente.correo }}</td>
 
-                                    <td>{{ cliente.direccion_predio }}</td>          
-                                <td>
-                                    <div class="clientes-actions">
+                                    <td>{{ cliente.direccion_predio }}</td>
 
-                                        <a href="{% url 'editar_cliente' cliente.pk %}"
-                                        class="cliente-btn-edit">
-                                            Editar
-                                        </a>
-                                        <button type="button"
-                                                class="cliente-btn-delete"
-                                                data-delete-url="{% url 'eliminar_cliente' cliente.pk %}"
-                                                data-cliente="{{ cliente.nombre }} {{ cliente.apellido }}"
-                                                onclick="abrirModalEliminar(this)">
-                                            Eliminar
-                                        </button>
-                                    </div>
-                                </td>
+                                    <td>
+                                        {% if cliente.activo %}
+                                            <span class="cliente-status cliente-status-activo">Activo</span>
+                                        {% else %}
+                                            <span class="cliente-status cliente-status-inactivo">Deshabilitado</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        <div class="clientes-actions">
+                                            <a href="{% url 'editar_cliente' cliente.pk %}"
+                                               class="cliente-btn-edit">
+                                                Editar
+                                            </a>
+                                            {% if cliente.activo %}
+                                            <button type="button"
+                                                    class="cliente-btn-delete"
+                                                    data-delete-url="{% url 'eliminar_cliente' cliente.pk %}"
+                                                    data-cliente="{{ cliente.nombre }} {{ cliente.apellido }}"
+                                                    onclick="abrirModalEliminar(this)">
+                                                Deshabilitar
+                                            </button>
+                                            {% else %}
+                                            <form method="POST" action="{% url 'eliminar_cliente' cliente.pk %}">
+                                                {% csrf_token %}
+                                                <button type="submit" class="cliente-btn-enable">
+                                                    Habilitar
+                                                </button>
+                                            </form>
+                                            {% endif %}
+                                        </div>
+                                    </td>
                                 </tr>
 
                                 {% empty %}
                                 <tr>
-                                    <td colspan="5" class="clientes-empty">
+                                    <td colspan="6" class="clientes-empty">
                                         No se encontraron clientes registrados.
                                     </td>
                                 </tr>
@@ -193,15 +211,15 @@
             !
         </div>
 
-        <h2>¿Eliminar cliente?</h2>
+        <h2>¿Deshabilitar cliente?</h2>
 
         <p>
-            ¿Estás seguro de que deseas eliminar a
+            ¿Estás seguro de que deseas deshabilitar a
             <strong id="nombreClienteEliminar"></strong>?
         </p>
 
         <p class="cliente-modal-warning">
-            Esta acción no se puede deshacer.
+            No se eliminará del sistema ni perderá su historial; dejará de aparecer al registrar nuevos arriendos y podrás volver a habilitarlo cuando quieras.
         </p>
 
         <div class="cliente-modal-actions">
@@ -217,7 +235,7 @@
 
                 <button type="submit"
                         class="cliente-modal-confirm">
-                    Sí, eliminar
+                    Sí, deshabilitar
                 </button>
             </form>
 

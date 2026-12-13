@@ -10,7 +10,7 @@
     <title>Arriendos | Fundo San Carlos</title>
 
     <link rel="stylesheet" href="{% static 'inicio.css' %}">
-    <link rel="stylesheet" href="{% static 'maquinarias.css' %}">
+    <link rel="stylesheet" href="{% static 'maquinarias.css' %}?v=3">
     <link rel="stylesheet" href="{% static 'arriendo.css' %}">
     <link rel="stylesheet" href="{% static 'calendario_arriendo.css' %}">
     <link rel="stylesheet" href="{% static 'kpi.css' %}">
@@ -371,18 +371,17 @@
                 <div class="inventory-table-wrapper">
                     <div class="inventory-scroll">
 
-                        <table class="inventory-table">
+                        <table class="inventory-table arriendos-table">
                             <thead>
                                 <tr>
-                                    <th>Cliente</th>
-                                    <th>Dirección del predio</th>
+                                    <th>Cliente / Predio</th>
                                     <th>Maquinaria</th>
-                                    <th>Tipo de servicio</th>
+                                    <th>Servicio</th>
                                     <th>Inicio</th>
                                     <th>Término</th>
                                     <th>Estado</th>
                                     <th>Pago</th>
-                                    <th>Tarifa aplicada</th>
+                                    <th>Tarifa</th>
                                     <th>Acciones</th>
                                 </tr>
                             </thead>
@@ -390,18 +389,17 @@
                             <tbody>
                                 {% for arriendo in arriendos %}
                                 <tr>
-                                    <!-- CLIENTE -->
+                                    <!-- CLIENTE Y PREDIO -->
                                     <td>
                                         <div class="machine-details">
                                             <strong>
                                                 {{ arriendo.id_clientepredio.nombre }}
                                                 {{ arriendo.id_clientepredio.apellido }}
                                             </strong>
+                                            <span>
+                                                {{ arriendo.id_clientepredio.direccion_predio|default:"Sin dirección registrada" }}
+                                            </span>
                                         </div>
-                                    </td>
-                                    <!-- DIRECCIÓN DEL PREDIO -->
-                                    <td class="predio-cell">
-                                        {{ arriendo.id_clientepredio.direccion_predio|default:"Sin dirección registrada" }}
                                     </td>
                                     <!-- MAQUINARIA -->
                                     <td>
@@ -420,11 +418,11 @@
                                     <td>{{ arriendo.tipo_servicio|default:"Sin clasificar" }}</td>
 
                                     <!-- FECHAS -->
-                                    <td>
+                                    <td class="arriendo-date-cell">
                                         {{ arriendo.fecha_inicio|date:"d/m/Y H:i" }}
                                     </td>
 
-                                    <td>
+                                    <td class="arriendo-date-cell">
                                         {% if arriendo.fecha_termino %}
                                             {{ arriendo.fecha_termino|date:"d/m/Y H:i" }}
                                         {% else %}
@@ -454,10 +452,13 @@
                                     <!-- ACCIONES -->
                                     <td>
                                         <div class="machine-actions">
+                                          {% if arriendo.id_estadoServicio.nombre_estado|lower != 'finalizado' and arriendo.id_estadoServicio.nombre_estado|lower != 'cancelado' %}
                                           <a href="{% url 'editar_arriendo' arriendo.id_servicio %}"
                                             class="machine-action action-edit">
                                               Editar
                                           </a>
+                                          {% endif %}
+                                          {% if arriendo.id_estadoServicio.nombre_estado|lower == 'programado' and arriendo.estado_cobro|lower == 'pendiente' %}
                                           <button
                                               type="button"
                                               class="machine-action action-delete"
@@ -466,13 +467,17 @@
                                               onclick="abrirEliminarArriendo(this)">
                                               Eliminar
                                           </button>
+                                          {% endif %}
+                                          {% if arriendo.id_estadoServicio.nombre_estado|lower == 'finalizado' or arriendo.id_estadoServicio.nombre_estado|lower == 'cancelado' %}
+                                          <span class="arriendo-action-closed">Solo lectura</span>
+                                          {% endif %}
                                       </div>
                                     </td>
                                 </tr>
 
                                 {% empty %}
                                 <tr>
-                                    <td colspan="10">
+                                    <td colspan="9">
                                         <div class="inventory-empty">
                                             <div class="empty-symbol">🚜</div>
 

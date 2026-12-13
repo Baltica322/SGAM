@@ -66,6 +66,7 @@ class ClientePredio(models.Model):
   correo = models.CharField(max_length=50)
   telefono = models.CharField(max_length=12)
   direccion_predio = models.CharField(max_length=50)
+  activo = models.BooleanField(default=True)
 
   def __str__(self):
     return f"{self.nombre} {self.apellido}"

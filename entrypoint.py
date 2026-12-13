@@ -152,6 +152,106 @@ def normalizar_datos_iniciales(user_model) -> None:
         ).update(**campos)
 
 
+# (año, mes, día, hora_utc, duracion_h, tipo_servicio_id, maq_id, cliente_id, cantidad, tarifa, unidad, pagado)
+HISTORIAL_EJEMPLO = [
+    # Octubre 2025 (5)
+    (2025, 10, 4, 12, 4, 1, 1, 1, '5.00', 32000, 'hectarea', True),
+    (2025, 10, 9, 13, 5, 2, 2, 2, '6.50', 39000, 'hectarea', True),
+    (2025, 10, 14, 12, 4, 4, 4, 3, '4.00', 25000, 'hora', True),
+    (2025, 10, 20, 11, 5, 1, 1, 4, '7.00', 32000, 'hectarea', True),
+    (2025, 10, 27, 12, 4, 2, 2, 5, '4.50', 39000, 'hectarea', True),
+    # Noviembre 2025 (5)
+    (2025, 11, 3, 12, 5, 2, 2, 6, '5.50', 39000, 'hectarea', True),
+    (2025, 11, 8, 11, 4, 1, 1, 2, '4.00', 32000, 'hectarea', True),
+    (2025, 11, 13, 12, 5, 3, 3, 1, '4.50', 70000, 'hectarea', True),
+    (2025, 11, 19, 13, 3, 4, 4, 4, '3.50', 25000, 'hora', True),
+    (2025, 11, 26, 12, 4, 3, 3, 3, '5.00', 70000, 'hectarea', True),
+    # Diciembre 2025 (5)
+    (2025, 12, 2, 11, 5, 3, 3, 5, '6.00', 70000, 'hectarea', True),
+    (2025, 12, 7, 12, 4, 1, 1, 6, '5.00', 33000, 'hectarea', True),
+    (2025, 12, 12, 13, 4, 4, 4, 1, '4.00', 26000, 'hora', True),
+    (2025, 12, 18, 12, 5, 3, 3, 2, '5.50', 70000, 'hectarea', True),
+    (2025, 12, 23, 11, 4, 2, 2, 3, '4.00', 40000, 'hectarea', True),
+    # Septiembre 2026 (5)
+    (2026, 9, 4, 12, 4, 1, 1, 1, '5.50', 35000, 'hectarea', True),
+    (2026, 9, 10, 12, 5, 2, 2, 3, '6.00', 42000, 'hectarea', True),
+    (2026, 9, 15, 13, 4, 4, 4, 5, '4.00', 28000, 'hora', True),
+    (2026, 9, 21, 11, 5, 1, 1, 4, '6.50', 35000, 'hectarea', True),
+    (2026, 9, 28, 12, 4, 2, 2, 6, '5.00', 42000, 'hectarea', True),
+    # Octubre 2026 (5)
+    (2026, 10, 3, 12, 4, 1, 1, 2, '5.00', 35000, 'hectarea', True),
+    (2026, 10, 8, 13, 5, 2, 2, 4, '7.00', 42000, 'hectarea', True),
+    (2026, 10, 14, 11, 4, 4, 4, 6, '3.50', 28000, 'hora', True),
+    (2026, 10, 20, 12, 5, 3, 3, 1, '4.00', 75000, 'hectarea', True),
+    (2026, 10, 27, 12, 4, 1, 1, 5, '4.50', 35000, 'hectarea', True),
+    # Noviembre 2026 (5)
+    (2026, 11, 4, 12, 5, 3, 3, 3, '5.00', 75000, 'hectarea', True),
+    (2026, 11, 10, 11, 4, 2, 2, 1, '6.00', 42000, 'hectarea', True),
+    (2026, 11, 15, 13, 4, 4, 4, 2, '4.50', 28000, 'hora', True),
+    (2026, 11, 21, 12, 5, 3, 3, 5, '4.00', 75000, 'hectarea', True),
+    (2026, 11, 27, 12, 4, 1, 1, 4, '5.50', 35000, 'hectarea', False),
+]
+
+
+def cargar_historial_ejemplo(user_model) -> None:
+    from datetime import datetime, timedelta, timezone
+    from decimal import Decimal
+    from app.models import (
+        ClientePredio,
+        EstadoPago,
+        EstadoServicio,
+        Maquinaria,
+        Servicio,
+        TipoServicio,
+    )
+
+    usuario = user_model.objects.filter(username='encargado_fundo').first()
+    if not usuario:
+        return
+
+    if Servicio.objects.filter(id_usuario=usuario, fecha_inicio__year=2025).exists():
+        return
+
+    estado_finalizado = EstadoServicio.objects.filter(nombre_estado__iexact='Finalizado').first()
+    estado_pagado = EstadoPago.objects.filter(nombre_estado__iexact='Pagado').first()
+    estado_pendiente = EstadoPago.objects.filter(nombre_estado__iexact='Pendiente').first()
+    if not (estado_finalizado and estado_pagado and estado_pendiente):
+        return
+
+    clientes_ids = set(ClientePredio.objects.values_list('pk', flat=True))
+    maquinas_ids = set(Maquinaria.objects.values_list('pk', flat=True))
+    tipos_ids = set(TipoServicio.objects.values_list('pk', flat=True))
+
+    nuevos = []
+    for anio, mes, dia, hora, duracion, tipo_id, maq_id, cli_id, cant, tarifa, unidad, pagado in HISTORIAL_EJEMPLO:
+        if cli_id not in clientes_ids or maq_id not in maquinas_ids:
+            continue
+        inicio = datetime(anio, mes, dia, hora, 0, tzinfo=timezone.utc)
+        termino = inicio + timedelta(hours=duracion)
+        vencimiento = inicio + timedelta(days=15)
+        fecha_pago = inicio + timedelta(days=3) if pagado else None
+        nuevos.append(
+            Servicio(
+                tipo_servicio_id=tipo_id if tipo_id in tipos_ids else None,
+                fecha_inicio=inicio,
+                fecha_termino=termino,
+                h_trabajadas=Decimal(cant),
+                tarifa_aplicada=tarifa,
+                unidad_cobro=unidad,
+                id_estadoServicio=estado_finalizado,
+                id_estadopago=estado_pagado if pagado else estado_pendiente,
+                id_usuario=usuario,
+                id_clientepredio_id=cli_id,
+                id_maquinaria_id=maq_id,
+                fecha_pago=fecha_pago,
+                fecha_vencimiento_pago=vencimiento,
+            )
+        )
+
+    if nuevos:
+        Servicio.objects.bulk_create(nuevos)
+
+
 def main() -> None:
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'SGAM.settings')
     django.setup()
@@ -166,6 +266,7 @@ def main() -> None:
         call_command('loaddata', 'test/datos_demo.json')
 
     normalizar_datos_iniciales(user_model)
+    cargar_historial_ejemplo(user_model)
 
     demo_user = os.getenv('DEMO_USERNAME', '').strip()
     demo_pass = os.getenv('DEMO_PASSWORD', '')
