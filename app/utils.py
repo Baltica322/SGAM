@@ -5,9 +5,17 @@ from django.utils import timezone
 from .models import Servicio, EstadoServicio, Maquinaria
 
 
+
 def actualizar_estados_arriendos():
 
-    ahora = timezone.now()
+    ahora = timezone.localtime(timezone.now())
+    print("Hora local:", ahora)
+
+    print("\n========== RELOJ SGAM ==========")
+    print("Hora Django UTC:", timezone.now())
+    print("Hora Django Chile:", timezone.localtime())
+    print("Zona configurada:", timezone.get_current_timezone())
+    print("================================")
 
     estado_en_curso = EstadoServicio.objects.filter(
         nombre_estado__iexact='En curso'
@@ -16,7 +24,7 @@ def actualizar_estados_arriendos():
     if not estado_en_curso:
         return 0
 
-    # Buscar arriendos que ya pueden comenzar.
+    # Buscar servicios programados cuyo período incluya la hora actual.
     arriendos_pendientes = Servicio.objects.filter(
         id_estadoServicio__nombre_estado__iexact='Programado',
         fecha_inicio__lte=ahora
@@ -31,6 +39,7 @@ def actualizar_estados_arriendos():
             'id_maquinaria_id'
         )
     )
+    
 
     actualizados = 0
 
@@ -38,7 +47,7 @@ def actualizar_estados_arriendos():
 
         with transaction.atomic():
 
-            # Bloquear maquinaria durante la comprobación.
+            # Bloquear la maquinaria para evitar inicios simultáneos.
             maquina = (
                 Maquinaria.objects.select_for_update()
                 .filter(pk=maquina_id)
@@ -57,7 +66,7 @@ def actualizar_estados_arriendos():
             ):
                 continue
 
-            # Comprobar nuevamente que el servicio siga programado.
+            # Volver a comprobar el estado y el período del servicio.
             arriendo = (
                 Servicio.objects.select_for_update()
                 .filter(
@@ -76,7 +85,7 @@ def actualizar_estados_arriendos():
             if not arriendo:
                 continue
 
-            # Evitar iniciar dos servicios para la misma máquina.
+            # Evitar dos servicios simultáneos para la misma maquinaria.
             ocupada = Servicio.objects.filter(
                 id_maquinaria=maquina,
                 id_estadoServicio__nombre_estado__iexact='En curso'
@@ -87,7 +96,7 @@ def actualizar_estados_arriendos():
             if ocupada:
                 continue
 
-            # Cambiar estado automáticamente.
+            # Iniciar automáticamente el servicio.
             arriendo.id_estadoServicio = estado_en_curso
 
             arriendo.save(
