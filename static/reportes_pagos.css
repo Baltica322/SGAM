@@ -67,6 +67,110 @@
     min-width: 0;
 }
 
+.reportes-filtros.reportes-filtros-card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 20px 22px;
+}
+
+.reportes-filtros-card .filtros-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    flex: none;
+}
+
+.reportes-filtros-card .filtros-header h3 {
+    margin: 0 0 3px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #17382b;
+}
+
+.reportes-filtros-card .filtros-header p {
+    margin: 0;
+    font-size: 12px;
+    color: #64786c;
+}
+
+.reportes-filtros-card .filtros-acciones {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.reportes-filtros-card .filtros-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px 16px;
+    flex: none;
+}
+
+.reportes-filtros-card .filtro-campo {
+    min-width: 0;
+}
+
+.filtros-avanzados-panel {
+    border-top: 1px solid #e6eee8;
+    padding-top: 14px;
+}
+
+.filtros-avanzados-panel summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    list-style: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: #2b6046;
+    padding: 6px 12px;
+    border-radius: 7px;
+    background: #eef5f0;
+    border: 1px solid #d4e4d9;
+    user-select: none;
+    transition: background-color 0.15s ease;
+}
+
+.filtros-avanzados-panel summary::-webkit-details-marker {
+    display: none;
+}
+
+.filtros-avanzados-panel summary::before {
+    content: "+";
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1;
+}
+
+.filtros-avanzados-panel[open] summary::before {
+    content: "−";
+}
+
+.filtros-avanzados-panel summary:hover {
+    background: #e1efe5;
+}
+
+.filtros-grid-avanzados {
+    margin-top: 16px;
+}
+
+@media (max-width: 1100px) {
+    .reportes-filtros-card .filtros-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .reportes-filtros-card .filtros-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 .reportes-filtros label {
     display: block;
     margin-bottom: 7px;

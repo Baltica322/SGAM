@@ -630,7 +630,7 @@ class FiltrosCobranzaForm(forms.Form):
             ('50', '50 registros'),
             ('100', '100 registros'),
         ],
-        initial='15'
+        initial='10'
     )
 
     # ==========================================

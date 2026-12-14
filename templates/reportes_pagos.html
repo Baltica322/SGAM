@@ -14,7 +14,7 @@
           href="{% static 'inicio.css' %}">
 
     <link rel="stylesheet"
-          href="{% static 'reportes_pagos.css' %}">
+          href="{% static 'reportes_pagos.css' %}?v=2">
 </head>
 
 <body>
@@ -74,16 +74,11 @@
                     </div>
                 </div>
 
+                {% if cobranza %}
                 <form method="get"
-                    class="reportes-filtros {% if cobranza %}cobranza-filtros{% endif %}">
+                    class="reportes-filtros cobranza-filtros">
 
-                    <span>
-                        {% if cobranza %}
-                            Buscar pagos
-                        {% else %}
-                            Filtros avanzados
-                        {% endif %}
-                    </span>
+                    <span>Buscar pagos</span>
 
                     {{ filtros.as_div }}
 
@@ -96,6 +91,93 @@
                     </a>
 
                 </form>
+                {% else %}
+                <form method="get" class="reportes-filtros reportes-filtros-card">
+                    <div class="filtros-header">
+                        <div>
+                            <h3>Filtros del reporte</h3>
+                            <p>Filtra por búsqueda, rango de fechas o despliega opciones avanzadas.</p>
+                        </div>
+                        <div class="filtros-acciones">
+                            <a href="{{ request.path }}" class="filtros-btn-clear">Limpiar filtros</a>
+                            <button type="submit">Aplicar filtros</button>
+                        </div>
+                    </div>
+
+                    <div class="filtros-grid">
+                        <div class="filtro-campo">
+                            {{ filtros.buscar.label_tag }}
+                            {{ filtros.buscar }}
+                        </div>
+                        <div class="filtro-campo">
+                            {{ filtros.desde.label_tag }}
+                            {{ filtros.desde }}
+                        </div>
+                        <div class="filtro-campo">
+                            {{ filtros.hasta.label_tag }}
+                            {{ filtros.hasta }}
+                        </div>
+                        <div class="filtro-campo">
+                            {{ filtros.estado.label_tag }}
+                            {{ filtros.estado }}
+                        </div>
+                    </div>
+
+                    <details class="filtros-avanzados-panel"{% if request.GET.cliente or request.GET.maquinaria or request.GET.tipo_maquinaria or request.GET.tipo_servicio or request.GET.estado_servicio or request.GET.unidad or request.GET.monto_minimo or request.GET.monto_maximo or request.GET.saldo_minimo or request.GET.tipo_fecha and request.GET.tipo_fecha != 'inicio' or request.GET.ordenar and request.GET.ordenar != 'recientes' or request.GET.por_pagina and request.GET.por_pagina != '10' %} open{% endif %}>
+                        <summary>Filtros avanzados (cliente, maquinaria, montos y orden)</summary>
+                        <div class="filtros-grid filtros-grid-avanzados">
+                            <div class="filtro-campo">
+                                {{ filtros.cliente.label_tag }}
+                                {{ filtros.cliente }}
+                            </div>
+                            <div class="filtro-campo">
+                                {{ filtros.maquinaria.label_tag }}
+                                {{ filtros.maquinaria }}
+                            </div>
+                            <div class="filtro-campo">
+                                {{ filtros.tipo_maquinaria.label_tag }}
+                                {{ filtros.tipo_maquinaria }}
+                            </div>
+                            <div class="filtro-campo">
+                                {{ filtros.tipo_servicio.label_tag }}
+                                {{ filtros.tipo_servicio }}
+                            </div>
+                            <div class="filtro-campo">
+                                {{ filtros.tipo_fecha.label_tag }}
+                                {{ filtros.tipo_fecha }}
+                            </div>
+                            <div class="filtro-campo">
+                                {{ filtros.estado_servicio.label_tag }}
+                                {{ filtros.estado_servicio }}
+                            </div>
+                            <div class="filtro-campo">
+                                {{ filtros.unidad.label_tag }}
+                                {{ filtros.unidad }}
+                            </div>
+                            <div class="filtro-campo">
+                                {{ filtros.ordenar.label_tag }}
+                                {{ filtros.ordenar }}
+                            </div>
+                            <div class="filtro-campo">
+                                {{ filtros.monto_minimo.label_tag }}
+                                {{ filtros.monto_minimo }}
+                            </div>
+                            <div class="filtro-campo">
+                                {{ filtros.monto_maximo.label_tag }}
+                                {{ filtros.monto_maximo }}
+                            </div>
+                            <div class="filtro-campo">
+                                {{ filtros.saldo_minimo.label_tag }}
+                                {{ filtros.saldo_minimo }}
+                            </div>
+                            <div class="filtro-campo">
+                                {{ filtros.por_pagina.label_tag }}
+                                {{ filtros.por_pagina }}
+                            </div>
+                        </div>
+                    </details>
+                </form>
+                {% endif %}
                 {% if not cobranza %}
                     <nav class="reportes-exportar" aria-label="Exportar reportes">
                         <a href="{% querystring exportar='pdf' pagina=None %}">Descargar reporte PDF</a>
