@@ -82,6 +82,7 @@
             <thead>
                 <tr>
                     <th scope="col">Tipo de maquinaria</th>
+                    <th scope="col">Acciones</th>
                 </tr>
             </thead>
 
@@ -91,12 +92,18 @@
 
                     <tr>
                         <td>{{ tipo.nombre_tipo }}</td>
+                        <td>
+                            <a class="cliente-btn-edit"
+                               href="{% url 'editar_tipo_maquinaria' tipo.pk %}">
+                                Editar
+                            </a>
+                        </td>
                     </tr>
 
                 {% empty %}
 
                     <tr>
-                        <td class="clientes-empty">
+                        <td colspan="2" class="clientes-empty">
                             Todavía no hay tipos de maquinaria registrados.
                         </td>
                     </tr>

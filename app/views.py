@@ -1829,5 +1829,21 @@ def registrar_tipo_maquinaria(request):
             return redirect(f"{reverse('registrar_maquina')}?tipo={tipo.pk}")
         return redirect('tipos_maquinaria')
     return render(request, 'form_tipo_maquinaria.html', {
-        'form': formulario, 'desde_registro': desde_registro,
+        'form': formulario, 'desde_registro': desde_registro, 'tipo': None,
+    })
+
+
+@login_required
+def editar_tipo_maquinaria(request, tipo_id):
+    tipo = get_object_or_404(TipoMaquinaria, pk=tipo_id)
+    formulario = TipoMaquinariaForm(
+        request.POST if request.method == 'POST' else None,
+        instance=tipo,
+    )
+    if request.method == 'POST' and formulario.is_valid():
+        formulario.save()
+        messages.success(request, 'Tipo de maquinaria actualizado.')
+        return redirect('tipos_maquinaria')
+    return render(request, 'form_tipo_maquinaria.html', {
+        'form': formulario, 'desde_registro': False, 'tipo': tipo,
     })

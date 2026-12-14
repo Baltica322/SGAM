@@ -98,7 +98,7 @@
                 {% endif %}
 
                 <a href="{% url 'tipos_maquinaria' %}"
-                   class="nav-item {% if request.resolver_match.url_name == 'tipos_maquinaria' or request.resolver_match.url_name == 'registrar_tipo_maquinaria' %}active{% endif %}">
+                   class="nav-item {% if request.resolver_match.url_name == 'tipos_maquinaria' or request.resolver_match.url_name == 'registrar_tipo_maquinaria' or request.resolver_match.url_name == 'editar_tipo_maquinaria' %}active{% endif %}">
                     <span class="nav-icon" aria-hidden="true">▤</span>
                     <span>Tipos de maquinaria</span>
                 </a>

@@ -720,8 +720,11 @@ class TipoMaquinariaForm(forms.ModelForm):
         labels = {'nombre_tipo': 'Nombre del tipo'}
 
     def clean_nombre_tipo(self):
-        nombre = self.cleaned_data['nombre_tipo']
-        if TipoMaquinaria.objects.filter(nombre_tipo__iexact=nombre).exists():
+        nombre = self.cleaned_data['nombre_tipo'].strip()
+        consulta = TipoMaquinaria.objects.filter(nombre_tipo__iexact=nombre)
+        if self.instance and self.instance.pk:
+            consulta = consulta.exclude(pk=self.instance.pk)
+        if consulta.exists():
             raise forms.ValidationError('Ya existe un tipo de maquinaria con este nombre.')
         return nombre
 

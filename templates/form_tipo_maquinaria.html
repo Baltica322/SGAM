@@ -1,6 +1,6 @@
 {% extends 'tipos_maquinaria.html' %}
-{% block titulo %}Registrar tipo de maquinaria{% endblock %}
-{% block encabezado %}Registrar tipo de maquinaria{% endblock %}
+{% block titulo %}{% if tipo %}Editar{% else %}Registrar{% endif %} tipo de maquinaria{% endblock %}
+{% block encabezado %}{% if tipo %}Editar{% else %}Registrar{% endif %} tipo de maquinaria{% endblock %}
 {% block descripcion %}{% endblock %}
 {% block accion %}{% endblock %}
 {% block contenido %}
@@ -19,7 +19,7 @@
             {% else %}
                 <a class="clientes-btn-clear" href="{% url 'tipos_maquinaria' %}">Cancelar</a>
             {% endif %}
-            <button type="submit" class="clientes-btn-primary">Guardar tipo</button>
+            <button type="submit" class="clientes-btn-primary">{% if tipo %}Guardar cambios{% else %}Guardar tipo{% endif %}</button>
         </div>
     </form>
 </div>

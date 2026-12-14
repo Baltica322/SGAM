@@ -60,6 +60,7 @@ urlpatterns = [
     ),
     path('tipos-de-maquinaria/', views.tipos_maquinaria, name='tipos_maquinaria'),
     path('tipos-de-maquinaria/registrar/', views.registrar_tipo_maquinaria, name='registrar_tipo_maquinaria'),
+    path('tipos-de-maquinaria/<int:tipo_id>/editar/', views.editar_tipo_maquinaria, name='editar_tipo_maquinaria'),
     path('maquinarias/registrar/', views.guardar_maquina, name='registrar_maquina'),
 
     path('maquinarias/<int:maquina_id>/', views.detalle_maquina, name='detalle_maquina'),
