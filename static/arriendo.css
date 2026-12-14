@@ -5,7 +5,7 @@
 
 .arriendo-workspace {
     width: 100%;
-    max-width: 1120px;
+    max-width: none;
     margin: 0 auto;
     padding-bottom: 40px;
     color: #293b30;

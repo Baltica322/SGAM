@@ -1,5 +1,5 @@
 /* SGAM | Reportes y control de pagos */
-.reportes-workspace{width:100%;max-width:1400px;margin:0 auto;min-width:0}
+.reportes-workspace{width:100%;max-width:none;margin:0 auto;min-width:0}
 .reportes-heading{margin-bottom:22px}
 .reportes-eyebrow{display:block;font-size:11px;font-weight:700;letter-spacing:1px;color:#64786c}
 .reportes-heading h1{font-size:26px;line-height:1.25;color:#17382b;margin:6px 0 8px}

@@ -11,6 +11,18 @@ body {
     min-height: 100vh;
 }
 
+:where(a, a:visited) {
+    color: #213c2c;
+    text-decoration: none;
+    transition: color 0.15s ease;
+}
+
+:where(a:hover, a:focus-visible) {
+    color: #1f6b47;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
 .app-layout {
     display: flex;
     min-height: 100vh;

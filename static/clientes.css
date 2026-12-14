@@ -246,7 +246,8 @@ a.clientes-btn-primary:hover {
     border: 1px solid #dce5df;
     border-radius: 13px;
     padding: 28px;
-    max-width: 900px;
+    width: 100%;
+    max-width: none;
 }
 
 .cliente-form-section + .cliente-form-section {
